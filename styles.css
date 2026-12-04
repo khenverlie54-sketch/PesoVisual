@@ -126,13 +126,8 @@ button { cursor: pointer; border: 0; background: none; }
 .chip:hover { background: var(--surface-3); }
 .chip[aria-pressed="true"] { background: var(--primary-c); color: var(--on-primary-c); border-color: transparent; }
 
-.logo {
-  display: grid; place-items: center; flex: none;
-  width: 36px; height: 36px; border-radius: 50%;
-  background: var(--primary-c); color: var(--on-primary-c);
-  font-weight: 600; font-size: 1.15rem;
-}
-.logo-lg { width: 88px; height: 88px; font-size: 2.6rem; }
+.logo { display: block; flex: none; width: 36px; height: 36px; border-radius: 22%; object-fit: cover; }
+.logo-lg { width: 88px; height: 88px; }
 
 /* ---------- Start screen ---------- */
 .start {
