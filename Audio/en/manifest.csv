@@ -1,0 +1,60 @@
+order,clip,text,file,duration_seconds,source_status
+1,amount-10,ten,amount-10.mp3,0.64,recorded
+2,amount-20,twenty,amount-20.mp3,0.65,recorded
+3,amount-30,thirty,amount-30.mp3,0.62,recorded
+4,amount-40,forty,amount-40.mp3,0.61,recorded
+5,amount-50,fifty,amount-50.mp3,0.61,recorded
+6,amount-60,sixty,amount-60.mp3,0.72,recorded
+7,amount-70,seventy,amount-70.mp3,0.79,recorded
+8,amount-80,eighty,amount-80.mp3,0.62,recorded
+9,amount-90,ninety,amount-90.mp3,0.62,recorded
+10,amount-100,one hundred,amount-100.mp3,0.74,recorded
+11,amount-200,two hundred,amount-200.mp3,0.73,recorded
+12,amount-300,three hundred,amount-300.mp3,0.69,recorded
+13,amount-400,four hundred,amount-400.mp3,0.68,recorded
+14,amount-500,five hundred,amount-500.mp3,0.66,recorded
+15,amount-600,six hundred,amount-600.mp3,0.78,recorded
+16,amount-700,seven hundred,amount-700.mp3,0.83,recorded
+17,amount-800,eight hundred,amount-800.mp3,0.7,recorded
+18,amount-900,nine hundred,amount-900.mp3,0.82,recorded
+19,amount-1000,one thousand,amount-1000.mp3,0.88,recorded
+20,amount-2000,two thousand,amount-2000.mp3,0.85,recorded
+21,amount-3000,three thousand,amount-3000.mp3,0.81,recorded
+22,amount-4000,four thousand,amount-4000.mp3,0.81,recorded
+23,amount-5000,five thousand,amount-5000.mp3,0.82,recorded
+24,amount-6000,six thousand,amount-6000.mp3,0.92,recorded
+25,amount-7000,seven thousand,amount-7000.mp3,0.98,recorded
+26,amount-8000,eight thousand,amount-8000.mp3,0.58,recorded
+27,amount-9000,nine thousand,amount-9000.mp3,0.94,recorded
+28,count-1,one,count-1.mp3,0.56,recorded
+29,count-2,two,count-2.mp3,0.6,recorded
+30,count-3,three,count-3.mp3,0.54,recorded
+31,count-4,four,count-4.mp3,0.51,recorded
+32,count-5,five,count-5.mp3,0.53,recorded
+33,count-6,six,count-6.mp3,0.66,recorded
+34,count-7,seven,count-7.mp3,0.66,recorded
+35,count-8,eight,count-8.mp3,0.52,recorded
+36,count-9,nine,count-9.mp3,0.69,recorded
+37,count-10,ten,count-10.mp3,0.49,recorded
+38,total,total,total.mp3,0.81,recorded
+39,bill,bill,bill.mp3,1.63,recorded
+40,bills,bills,bills.mp3,1.02,recorded
+41,of,of,of.mp3,1.63,recorded
+42,pesos,pesos,pesos.mp3,1.43,recorded
+43,atleast,at least,atleast.mp3,1.59,recorded
+44,guide-none,No money detected. Hold the bills in front of the camera.,guide-none.mp3,3.15,recorded
+45,guide-edge,Part of a bill is cut off. Move the phone farther away.,guide-edge.mp3,3.9,recorded
+46,guide-overlap,Bills are overlapping. Spread them apart on a flat surface.,guide-overlap.mp3,2.94,recorded
+47,guide-unsure,I am not sure about one of the bills. Please try again.,guide-unsure.mp3,3.29,recorded
+48,guide-far,Move the phone closer.,guide-far.mp3,1.01,recorded
+49,guide-dark,It is too dark. Turn on the light or move somewhere brighter.,guide-dark.mp3,3.04,recorded
+50,guide-bright,"It is too bright, or there is glare. Move away from direct light or tilt the phone.",guide-bright.mp3,4.69,recorded
+51,app-starting,Welcome to Peso Visual. The app is starting. Please wait.,app-starting.mp3,3.06,recorded
+52,app-ready,Peso Visual is ready. Point the camera at your bill and tap anywhere on the screen to scan. Hold the screen to switch between counting one bill at a time and all bills.,app-ready.mp3,9.18,recorded
+53,camera-error,I could not open the camera. Please allow camera access and reload.,camera-error.mp3,2.9,recorded
+54,torch-on,Light on.,torch-on.mp3,1.23,recorded
+55,torch-off,Light off.,torch-off.mp3,1.29,recorded
+56,move-bill,Move the bill,move-bill.mp3,1.38,recorded; re-cut (fixed version in update zip)
+57,dir-left,to the left,dir-left.mp3,0.53,recorded; re-cut (fixed version in update zip)
+58,dir-right,to the right,dir-right.mp3,1.05,recorded; re-cut (fixed version in update zip)
+62,cutnote,Another bill is cut off. Move the phone farther away.,cutnote.mp3,1.73,recorded
