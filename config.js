@@ -50,5 +50,5 @@ export const CONFIG = {
   loopDelayMs: 150,
 
   appVersion: "1.1.0",
-  guideLaunches: 3,           // the first launches also speak the full gesture guide after "ready"
+  guideLaunches: 0,           // how many launches also speak the full gesture guide after "ready" (0 = never; hold the screen to hear it)
 };

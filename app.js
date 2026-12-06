@@ -65,7 +65,11 @@ if (DEBUG) document.body.classList.add("debug");
 let detector = null;
 let tracker = new Tracker(trackerConfig());
 let running = false;
-let scanRequested = null;   // { t } when the Scan button was pressed
+let detecting = false;      // the loop is inside detector.detect (only one detection may run at a time)
+let scanHold = false;       // the screen was tapped and the app is waiting to see whether it was a double tap
+let scanBusy = false;       // a scan is analysing its picture (the live loop waits)
+let frozenUntil = 0;        // until then the camera view shows the scan's picture with its boxes
+let freezeTimer = null;
 let sceneStart = null;      // when bills first appeared (for time-to-identify)
 let lastSpoken = "";
 let stream = null;
@@ -202,9 +206,10 @@ function layoutFrame() {
   el.overlay.height = vh;
 }
 
-function drawOverlay(result, w, h) {
+function drawOverlay(result, w, h, backdrop = null) {
   const c = el.overlay, g = c.getContext("2d");
   g.clearRect(0, 0, c.width, c.height);
+  if (backdrop) g.drawImage(backdrop, 0, 0, c.width, c.height);   // the frozen picture of a scan
   if (!settings.boxes || !result) return;
   const lw = Math.max(3, Math.round(w / 160));
   const fs = Math.max(16, Math.round(w / 22));
@@ -391,12 +396,15 @@ function demoDetect(w, h) {
 async function loop() {
   if (!running) return;
   try {
-    if (!document.hidden) {
+    if (!document.hidden && !scanHold && !scanBusy) {
       const hasVideo = el.video.videoWidth > 0;
       const w = hasVideo ? el.video.videoWidth : 640;
       const h = hasVideo ? el.video.videoHeight : 480;
       if (hasVideo || demo) {
-        const { dets, ms, nc, light: ls, preMs, infMs } = demo ? demoDetect(w, h) : await detector.detect(el.video, w, h);
+        detecting = true;
+        let det;
+        try { det = demo ? demoDetect(w, h) : await detector.detect(el.video, w, h); } finally { detecting = false; }
+        const { dets, ms, nc, light: ls, preMs, infMs } = det;
         if (!demo && !modelChecked) {
           modelChecked = true;
           if (nc !== labels.length) {
@@ -416,14 +424,10 @@ async function loop() {
         if (result.state === "none") sceneStart = null;
         else if (sceneStart === null) sceneStart = now;
 
-        drawOverlay(result, w, h);
+        if (performance.now() >= frozenUntil) drawOverlay(result, w, h);   // a scan's frozen picture stays on screen
         el.meta.textContent = `${result.accepted.length} bill${result.accepted.length === 1 ? "" : "s"}${result.partial ? ` (+${result.partial} cut off)` : ""}, ${Math.round(ms)} ms` + (DEBUG && ls ? `, light ${Math.round(ls.mean)}` + (infMs !== undefined ? `, prep ${Math.round(preMs)} run ${Math.round(infMs)}, threads ${ort.env.wasm.numThreads}` : "") + (labelsFromModel ? ", labels fixed from model" : "") : "") + (DEBUG ? "\n" + debugLine(result, w, h) : "");
 
-        if (scanRequested) {
-          const ev = tracker.manual(result);
-          handle(ev, "scan", ms, now - scanRequested.t);
-          scanRequested = null;
-        } else if (settings.auto) {
+        if (settings.auto) {
           const ev = tracker.update(result, now);
           if (ev) handle(ev, "auto", ms, sceneStart === null ? 0 : now - sceneStart);
         } else {
@@ -568,17 +572,73 @@ function scheduleAutoStart() {
 }
 el.start.addEventListener("click", () => beginStart(false));   // the Start button is inside, so one listener covers both
 // A tap waits a moment before it scans, so that the first tap of a double tap (= switch mode) never scans or speaks.
+// ---------- scan = take a picture and read that picture ----------
+// A tap shakes the phone, and the live view moves on while the app is busy, so reading "the next frame" often misses the
+// bills the user just saw. Instead the picture is taken the moment the finger touches the screen and that picture is
+// analysed (if it is unclear, up to two fresh pictures are tried). It stays on screen with its boxes for a few seconds.
+const FREEZE_MS = 4000;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let pending = null;   // { canvas, at }: the picture taken when the finger touched the screen
+function grabFrame() {
+  const w = el.video.videoWidth, h = el.video.videoHeight;
+  if (!w || !h) return null;
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  c.getContext("2d").drawImage(el.video, 0, 0, w, h);
+  return c;
+}
+function endFreeze() {
+  clearTimeout(freezeTimer);
+  if (!frozenUntil) return;
+  frozenUntil = 0;
+  drawOverlay(null);   // back to the live view
+}
+async function runScan(snap, t) {
+  scanBusy = true;
+  try {
+    while (detecting) await sleep(20);   // let a detection that is already running finish
+    const w = snap ? snap.width : el.video.videoWidth || 640;
+    const h = snap ? snap.height : el.video.videoHeight || 480;
+    let best = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const source = attempt === 0 ? snap || el.video : grabFrame() || el.video;
+      const d = demo ? demoDetect(w, h) : await detector.detect(source, w, h);
+      const light = d.light ? classifyLight(d.light, CONFIG) : "ok";
+      const result = analyze(d.dets, w, h, labels, activeConfig(), light);
+      if (!best || (result.state === "ok" && best.result.state !== "ok")) best = { result, d, source };
+      if (result.state === "ok") break;
+      if (attempt < 2) await sleep(120);
+    }
+    handle(tracker.manual(best.result), "scan", best.d.ms, performance.now() - t);
+    if (best.source !== el.video) {
+      drawOverlay(best.result, w, h, best.source);
+      frozenUntil = performance.now() + FREEZE_MS;
+      clearTimeout(freezeTimer);
+      freezeTimer = setTimeout(endFreeze, FREEZE_MS);
+    }
+  } catch (err) {
+    console.error(err);
+    el.meta.textContent = "Scan error: " + err.message;
+  } finally {
+    scanBusy = false;
+  }
+}
 let scanTimer = null;
 let unlockedAt = -Infinity;
-function cancelScan() { clearTimeout(scanTimer); scanTimer = null; scanRequested = null; }
+function cancelScan() { clearTimeout(scanTimer); scanTimer = null; scanHold = false; }
 function scanNow() {
-  if (!running || performance.now() - unlockedAt < 800) return;   // the touch that turned the sound on is not a scan
+  if (!running || scanBusy || performance.now() - unlockedAt < 800) return;   // the touch that turned the sound on is not a scan
   clearTimeout(scanTimer);
   vibrate(30);
+  const t = performance.now();
+  const snap = pending && t - pending.at < 2000 ? pending.canvas : grabFrame();
+  pending = null;
+  scanHold = true;   // the live loop pauses while we wait, so it is free when the scan starts
   scanTimer = setTimeout(() => {
     scanTimer = null;
-    scanRequested = { t: performance.now() };
+    scanHold = false;
     announce("scanStart", "scan-start");
+    runScan(snap, t);
   }, GESTURE.doubleTapMs + 10);
 }
 // The whole camera and result area is the scan button. Hold, swipe and the rest: see gestures.js
@@ -591,6 +651,13 @@ attachGestures(el.tapZone, {
   up: () => { if (settings.mode === "one") clearTally(); else announce("oneOnly", "one-only"); },
   down: () => { if (!el.torch.hidden) el.torch.click(); else announce("noTorch", "no-torch"); },
 });
+// The picture for a scan is taken the moment the finger touches the screen, before the tap shakes the phone
+el.tapZone.addEventListener("pointerdown", () => {
+  if (!running || scanBusy) return;
+  const c = grabFrame();
+  if (c) pending = { canvas: c, at: performance.now() };
+  endFreeze();   // a new touch brings the live view back
+}, true);
 el.helpBtn.addEventListener("click", sayHelp);
 if (DEBUG) el.meta.addEventListener("click", () => say(STRINGS[settings.lang].total(150)));   // debug: tap the pill to test the voice
 el.repeat.addEventListener("click", () => {
