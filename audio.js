@@ -146,6 +146,10 @@ export async function preloadClips(lang) {
   noClips.delete(lang);
   const names = allClipNames(lang);
   for (let i = 0; i < names.length; i += 6) await Promise.all(names.slice(i, i + 6).map((n) => loadClip(lang, n)));
+  // Also decode every clip now (the work is done off the main thread), so the first spoken total starts at once
+  // instead of fetching and decoding five or six clips after the scan.
+  if (!getCtx()) return;
+  for (let i = 0; i < names.length; i += 4) await Promise.all(names.slice(i, i + 4).map((n) => loadDecoded(lang, n)));
 }
 
 export function stopClips() {
