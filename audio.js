@@ -150,6 +150,12 @@ export async function preloadClips(lang) {
 
 export function stopClips() {
   job++;
+  if (playing) {
+    const p = playing;
+    playing = null;
+    for (const s of p.sources) { try { s.stop(); } catch { /* not started yet */ } }
+    p.stop();
+  }
   if (player) player.pause();
 }
 
@@ -158,6 +164,17 @@ export function stopClips() {
 // An installed app can often play sound without a tap; a browser tab usually can't. The auto-start uses this answer.
 export function unlockAudio() {
   const p = getPlayer();
+  // Also wake the Web Audio context inside the tap, so the recorded clips can play back to back afterwards
+  try {
+    const c = getCtx();
+    if (c) {
+      Promise.resolve(c.resume && c.resume()).catch(() => {});
+      const s = c.createBufferSource();
+      s.buffer = c.createBuffer(1, 1, 22050);
+      s.connect(c.destination);
+      s.start(0);
+    }
+  } catch { /* the <audio> player still works */ }
   p.src = "data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==";
   const clips = p.play().then(() => true, () => false);
   if (!window.speechSynthesis) return clips;
@@ -169,6 +186,76 @@ export function unlockAudio() {
     try { speechSynthesis.speak(u); } catch { resolve(false); }
   });
   return Promise.all([clips, voice]).then(([a, b]) => a && b);
+}
+
+// ---------- gapless playback (Web Audio) ----------
+// Playing one <audio> clip after another leaves a gap before every clip: the phone has to start the player again, and
+// recorded clips usually carry a little silence at both ends. Here each clip is decoded once, the silence at its ends is
+// skipped, and the whole message is scheduled in one go so the clips follow each other directly.
+// If Web Audio is missing or blocked, or a clip cannot be decoded, playClips falls back to the <audio> player below.
+const SILENCE = 0.012;   // an end of a clip quieter than this counts as silence
+const KEEP = 0.012;      // seconds of quiet kept at each end, so the first and last sounds are not clipped
+const GAP = 0.02;        // seconds between two clips
+let ctx = null;
+let playing = null;      // { sources, stop } while a scheduled message is playing
+const decoded = new Map();   // "fil/amount-100" -> Promise<{ buffer, from, length } | null>
+
+function getCtx() {
+  if (ctx) return ctx;
+  const AC = typeof window !== "undefined" && (window.AudioContext || window.webkitAudioContext);
+  if (!AC) return null;
+  try { ctx = new AC(); } catch { ctx = null; }
+  return ctx;
+}
+
+/** Where the sound starts and how long it lasts inside a decoded clip (seconds), so the silence around it can be skipped. */
+export function trimBounds(buffer) {
+  const data = buffer.getChannelData(0);
+  let a = 0, b = data.length - 1;
+  while (a < b && Math.abs(data[a]) < SILENCE) a++;
+  while (b > a && Math.abs(data[b]) < SILENCE) b--;
+  const from = Math.max(0, a / buffer.sampleRate - KEEP);
+  const to = Math.min(buffer.duration, (b + 1) / buffer.sampleRate + KEEP);
+  return { from, length: Math.max(0.05, to - from) };
+}
+
+function loadDecoded(lang, name) {
+  const key = `${lang}/${name}`;
+  if (!decoded.has(key)) {
+    decoded.set(key, (async () => {
+      const c = getCtx();
+      const url = await loadClip(lang, name);
+      if (!c || !url) return null;
+      const bytes = await (await fetch(url)).arrayBuffer();
+      const buffer = await new Promise((resolve, reject) => {
+        const p = c.decodeAudioData(bytes, resolve, reject);
+        if (p && p.catch) p.catch(reject);
+      });
+      return { buffer, ...trimBounds(buffer) };
+    })().catch(() => null).then((d) => { if (!d) decoded.delete(key); return d; }));   // don't remember a miss
+  }
+  return decoded.get(key);
+}
+
+function playScheduled(parts) {
+  const c = getCtx();
+  const sources = [];
+  let at = c.currentTime + 0.05;
+  for (const p of parts) {
+    const s = c.createBufferSource();
+    s.buffer = p.buffer;
+    s.connect(c.destination);
+    s.start(at, p.from, p.length);
+    sources.push(s);
+    at += p.length + GAP;
+  }
+  return new Promise((resolve) => {
+    let timer = null;
+    const done = () => { clearTimeout(timer); if (playing && playing.sources === sources) playing = null; resolve(); };
+    playing = { sources, stop: done };
+    sources[sources.length - 1].onended = done;
+    timer = setTimeout(done, Math.max(0, (at - c.currentTime) * 1000) + 2000);   // never hang if "ended" is not reported
+  });
 }
 
 function playOne(url) {
@@ -191,6 +278,20 @@ function playOne(url) {
 export async function playClips(names, lang = "fil") {
   stopClips();
   const mine = job;
+  // Gapless path: decode every clip, skip the silence at their ends and schedule them back to back.
+  const c = getCtx();
+  if (c && c.state === "suspended") {
+    // resume() can stay pending when the phone has not allowed sound yet, so never wait long for it
+    await Promise.race([Promise.resolve(c.resume()).catch(() => {}), new Promise((r) => setTimeout(r, 300))]);
+    if (mine !== job) return true;
+  }
+  if (c && c.state === "running") {
+    const parts = await Promise.all(names.map((n) => loadDecoded(lang, n)));
+    if (mine !== job) return true;
+    if (parts.every(Boolean)) {
+      try { await playScheduled(parts); return true; } catch { /* use the <audio> player below */ }
+    }
+  }
   // Load everything first so a missing file never leaves a half-spoken total.
   const loaded = await Promise.all(names.map((n) => loadClip(lang, n)));
   if (mine !== job) return true;

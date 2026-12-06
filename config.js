@@ -32,6 +32,7 @@ export const CONFIG = {
   autoStartSeconds: 3,        // the start screen counts down and starts by itself (sound may stay off until the first touch, then the app says it is ready)
   tallyGapMs: 1000,           // one-at-a-time mode: the scene must be empty this long before the next bill counts
   dirCooldownMs: 2500,      // "move the bill left" can repeat this often while the user is adjusting
+  guidanceEveryMs: 5000,    // spoken problems (too bright, cut off, not sure, too far...) repeat at most this often: 5000 = every 5 seconds, 3000 = every 3
   guidanceCooldownMs: 3500, // minimum gap between spoken guidance messages
 
   // Lighting check (average brightness 0-255 of the camera picture). UNTUNED: adjust after testing on real phones.

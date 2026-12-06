@@ -175,6 +175,15 @@ export class Tracker {
     return false;
   }
 
+  /** Minimum time between two spoken problems. cfg.guidanceEveryMs gives every kind the same steady rhythm. */
+  gap(kind) {
+    const c = this.cfg;
+    if (c.guidanceEveryMs) return c.guidanceEveryMs;
+    if (kind === "light") return c.lightCooldownMs || c.guidanceCooldownMs;
+    if (kind === "move") return c.dirCooldownMs || c.guidanceCooldownMs;
+    return c.guidanceCooldownMs;
+  }
+
   update(result, now) {
     const cfg = this.cfg;
     result = this.prepare(result);
@@ -190,15 +199,16 @@ export class Tracker {
       if (this.waitEmpty && now - this.noneSince >= (cfg.tallyGapMs ?? 1000)) this.waitEmpty = false;   // the counted bill is gone
       if (result.state !== "none") {
         // empty picture caused by bad lighting: tell the user, but not too often
-        if (now - this.lastGuidanceAt >= (cfg.lightCooldownMs || cfg.guidanceCooldownMs)) {
+        if (now - this.lastGuidanceAt >= this.gap("light")) {
           this.lastGuidanceAt = now;
           return { type: "guidance", state: result.state };
         }
         return null;
       }
       // Speak "nothing detected" only after a long idle stretch, so it doesn't nag
-      if (now - this.noneSince >= 6000 && now - this.lastNoneSpokenAt >= 12000) {
+      if (now - this.noneSince >= 6000 && now - this.lastNoneSpokenAt >= 12000 && now - this.lastGuidanceAt >= this.gap("other")) {
         this.lastNoneSpokenAt = now;
+        this.lastGuidanceAt = now;
         return { type: "guidance", state: "none" };
       }
       return null;
@@ -240,7 +250,7 @@ export class Tracker {
     if (this.lockedKey !== null) return null; // user is reading a result; don't interrupt
     const isLight = result.state === "dark" || result.state === "bright";
     const moving = result.state === "edge" && result.dirs && result.dirs.length > 0;   // "move the bill left": the user is acting on it
-    const gap = isLight ? (cfg.lightCooldownMs || cfg.guidanceCooldownMs) : moving ? (cfg.dirCooldownMs || cfg.guidanceCooldownMs) : cfg.guidanceCooldownMs;
+    const gap = this.gap(isLight ? "light" : moving ? "move" : "other");
     if (now - this.lastGuidanceAt >= gap) {
       this.lastGuidanceAt = now;
       return { type: "guidance", state: result.state, dirs: result.dirs };
