@@ -42,6 +42,10 @@ const settings = {
 };
 const tally = { total: 0, stack: [], backup: null };   // backup = what Clear removed, so a stray swipe can be undone   // running total in one-at-a-time mode (kept in memory only, so an old total never greets the user)
 const trackerConfig = () => ({ ...CONFIG, oneAtATime: settings.mode === "one" });
+// ALL mode accepts bills the model is at least confThresholdAll (70%) sure of; 1x1 mode keeps the stricter confThreshold
+const activeConfig = () => (settings.mode === "all" && CONFIG.confThresholdAll
+  ? { ...CONFIG, confThreshold: CONFIG.confThresholdAll, edgeConfidence: CONFIG.edgeConfidenceAll ?? CONFIG.edgeConfidence }
+  : CONFIG);
 
 function applyTheme() {
   if (settings.theme === "light" || settings.theme === "dark") document.documentElement.dataset.theme = settings.theme;
@@ -212,7 +216,7 @@ function drawOverlay(result, w, h) {
   const rr = (x, y, w2, h2, r) => { g.beginPath(); g.roundRect ? g.roundRect(x, y, w2, h2, r) : g.rect(x, y, w2, h2); };
   for (const d of all) {
     const isCut = cut.has(d);
-    const ok = d.score >= CONFIG.confThreshold && !isCut;
+    const ok = d.score >= activeConfig().confThreshold && !isCut;
     const color = isCut ? "#ea4335" : ok ? "#34a853" : "#fbbc04";   // green = confident, red = cut off, amber = unsure
     g.strokeStyle = color;
     rr(d.x1, d.y1, d.x2 - d.x1, d.y2 - d.y1, lw * 3);
@@ -406,7 +410,7 @@ async function loop() {
           }
         }
         const light = ls ? lightMon.push(classifyLight(ls, CONFIG)) : "ok";
-        const result = analyze(dets, w, h, labels, CONFIG, light);
+        const result = analyze(dets, w, h, labels, activeConfig(), light);
         const now = performance.now();
 
         if (result.state === "none") sceneStart = null;
@@ -422,6 +426,8 @@ async function loop() {
         } else if (settings.auto) {
           const ev = tracker.update(result, now);
           if (ev) handle(ev, "auto", ms, sceneStart === null ? 0 : now - sceneStart);
+        } else {
+          tracker.watch(result, now);   // auto-announce is off: still notice when the counted bill is taken away
         }
       }
     }

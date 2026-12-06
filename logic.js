@@ -244,6 +244,18 @@ export class Tracker {
     return null;
   }
 
+  /**
+   * Used when automatic announcing is off. update() is not called then, so nothing would ever notice that the counted
+   * bill was taken away, and one-at-a-time mode would say "already" on every later scan. This only watches for an empty scene.
+   */
+  watch(result, now) {
+    if (!this.waitEmpty) return;
+    if (result.state === "none" || result.empty) {
+      if (this.noneSince === null) this.noneSince = now;
+      if (now - this.noneSince >= (this.cfg.tallyGapMs ?? 1000)) { this.waitEmpty = false; this.lockedKey = null; }
+    } else this.noneSince = null;
+  }
+
   /** Scan button: always answers immediately from the current frame. */
   manual(result) {
     result = this.prepare(result);

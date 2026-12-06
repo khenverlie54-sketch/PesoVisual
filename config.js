@@ -8,7 +8,8 @@ export const CONFIG = {
   inputSize: 416,
 
   // Detection thresholds
-  confThreshold: 0.8,     // detections at or above this count toward the total
+  confThreshold: 0.8,     // one-at-a-time (1x1) mode: detections at or above this count toward the total
+  confThresholdAll: 0.7,  // ALL mode: detections at or above this count, so every bill seen at 70% or more is added to the total
   uncertainThreshold: 0.5, // between this and confThreshold, and bill-sized = "not sure about one bill". Below this: ignored as noise
   nmsIou: 0.45,           // class-agnostic NMS: removes duplicate boxes on the same bill
 
@@ -19,6 +20,7 @@ export const CONFIG = {
 
   // Stability: a result must repeat this many frames in a row before it is announced
   stableFrames: 3,
+  edgeConfidenceAll: 0.7,   // ALL mode: a bill touching the picture edge still counts at this confidence or higher
   edgeConfidence: 0.9,      // a bill touching the picture edge still counts when the model is at least this sure of it
   graceFrames: 2,           // a shaky or blurred frame in between does not restart the hold
   fastScore: 0.92,          // when every bill scores at least this...
