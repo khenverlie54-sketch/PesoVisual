@@ -2,7 +2,7 @@ import { CONFIG } from "./config.js";
 import { Detector } from "./detect.js";
 import { reconcileLabels, analyze, Tracker, LightMonitor, classifyLight, guidanceText, resultText, STRINGS } from "./logic.js";
 import * as ort from "./lib/ort.wasm.min.mjs";
-import { attachGestures } from "./gestures.js";
+import { attachGestures, GESTURE } from "./gestures.js";
 import { unlockAudio, playClips, stopClips, resultClips, guidanceClips, tallyClips, preloadClips, hasClips } from "./audio.js";
 
 // ---------- onnxruntime-web (served from ./lib so it works offline) ----------
@@ -19,7 +19,7 @@ const el = {
   start: $("start"), startBtn: $("startBtn"), app: $("app"), banner: $("banner"),
   stage: $("stage"), frame: $("frame"), video: $("video"), overlay: $("overlay"),
   total: $("total"), message: $("message"), meta: $("meta"), live: $("live"),
-  tapZone: $("tapZone"), autoNote: $("autoNote"), autoStartToggle: $("autoStartToggle"), repeat: $("repeat"), torch: $("torch"), langBtn: $("langBtn"), modeBtn: $("modeBtn"), undo: $("undo"), clear: $("clear"),
+  tapZone: $("tapZone"), autoNote: $("autoNote"), autoStartToggle: $("autoStartToggle"), repeat: $("repeat"), torch: $("torch"), langBtn: $("langBtn"), helpBtn: $("helpBtn"), modeBtn: $("modeBtn"), undo: $("undo"), clear: $("clear"),
   settingsBtn: $("settingsBtn"), settings: $("settings"), langSelect: $("langSelect"),
   voiceSelect: $("voiceSelect"), themeSelect: $("themeSelect"), autoToggle: $("autoToggle"), boxToggle: $("boxToggle"),
   exportBtn: $("exportBtn"), clearBtn: $("clearBtn"), logInfo: $("logInfo"),
@@ -32,7 +32,7 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* ignore */ } },
 };
 const settings = {
-  lang: store.get("pc_lang", "en"),
+  lang: store.get("pc_lang", "fil"),
   voice: store.get("pc_voice", "app"),   // "app" | "reader"
   auto: store.get("pc_auto", true),
   autostart: store.get("pc_autostart", true),   // count down on the start screen and start by itself
@@ -152,6 +152,19 @@ function speakWithVoice(text, attempt) {
 
 function applyVoiceMode() {
   el.live.setAttribute("aria-live", settings.voice === "reader" ? "assertive" : "off");
+}
+
+// One place for the fixed messages: show the words and say them (recorded clip if there is one, else the phone voice)
+function announce(key, clip) {
+  const text = STRINGS[settings.lang][key];
+  setMessage(text);
+  say(text, [clip]);
+}
+function sayHelp() {
+  vibrate(40);
+  const S = STRINGS[settings.lang];
+  setMessage(S.help);
+  say(S.help, ["help"]);
 }
 
 function vibrate(p) { try { navigator.vibrate && navigator.vibrate(p); } catch { /* ignore */ } }
@@ -455,13 +468,32 @@ async function checkOffline() {
   } catch { el.offlineInfo.textContent = ""; }
 }
 
+// "Ready" + how to use it. The first few launches also read the whole gesture guide; later ones only say it is ready.
+let soundLocked = false;   // the phone blocked sound at auto-start: the first touch turns it on
+function announceReady() {
+  const S = STRINGS[settings.lang];
+  const n = store.get("pc_launches", 0);
+  store.set("pc_launches", n + 1);
+  const full = n < CONFIG.guideLaunches;
+  const text = full ? `${S.welcome} ${S.help}` : S.welcome;
+  setMessage(full ? S.help : S.welcome);
+  say(text, full ? ["ready", "help"] : ["ready"]);
+}
+document.addEventListener("pointerdown", () => {
+  if (!soundLocked) return;
+  soundLocked = false;
+  unlockedAt = performance.now();
+  unlockAudio();
+  setTimeout(() => { if (running) announceReady(); }, 150);
+}, true);
+
 async function start() {
   el.start.hidden = true;
   el.app.hidden = false;
   // Speak inside the tap so iOS allows later speech. "Ready" is spoken once the model and camera are up.
   say(STRINGS[settings.lang].starting, ["app-starting"]);
   setTotal(null);
-  setMessage("Loading…");
+  setMessage(STRINGS[settings.lang].starting);
 
   try { await loadLabels(); } catch (e) { setMessage("Could not load model/labels.json"); return; }
 
@@ -494,12 +526,12 @@ async function start() {
     el.banner.textContent = "This browser cannot speak and runs slowly. Open this page in Chrome (menu, then Open in browser).";
   }
 
-  setMessage("Ready. Tap anywhere to scan.");
-  if (demo) say(STRINGS[settings.lang].noModel);   // tell the user the results are not real
-  else say(STRINGS[settings.lang].welcome, ["app-ready"]);
   running = true;
   loop();
   checkOffline();
+  if (demo) { setMessage(STRINGS[settings.lang].noModel); say(STRINGS[settings.lang].noModel); return; }   // tell the user the results are not real
+  if (soundLocked) { setMessage(STRINGS[settings.lang].tapForSound, "guide"); return; }   // nothing can be said yet: the first touch turns sound on
+  announceReady();
 }
 
 // ---------- wiring ----------
@@ -517,12 +549,8 @@ function beginStart(auto) {
   if (startTapped) return;
   const allowed = unlockAudio();   // must be called inside the tap: phones block sound that doesn't start from one
   if (!auto) { go(); return; }
-  // Started by the timer, not a tap: only go on if the phone lets us make sound. A silent app is no use to a blind user.
-  allowed.then((ok) => { if (ok) go(); else needTap(); });
-}
-function needTap() {
-  clearInterval(autoTimer);
-  el.autoNote.textContent = "Tap anywhere on the screen to start.";
+  // Started by the timer, not a tap: start anyway. If the phone blocks sound, the first touch turns it on and the app then says it is ready.
+  allowed.then((ok) => { soundLocked = !ok; go(); });
 }
 function scheduleAutoStart() {
   let left = CONFIG.autoStartSeconds;
@@ -533,32 +561,42 @@ function scheduleAutoStart() {
   }, 1000);
 }
 el.start.addEventListener("click", () => beginStart(false));   // the Start button is inside, so one listener covers both
+// A tap waits a moment before it scans, so that the first tap of a double tap (= switch mode) never scans or speaks.
+let scanTimer = null;
+let unlockedAt = -Infinity;
+function cancelScan() { clearTimeout(scanTimer); scanTimer = null; scanRequested = null; }
 function scanNow() {
-  if (!running) return;
-  scanRequested = { t: performance.now() };
+  if (!running || performance.now() - unlockedAt < 800) return;   // the touch that turned the sound on is not a scan
+  clearTimeout(scanTimer);
   vibrate(30);
-  setMessage("Scanning…");
+  scanTimer = setTimeout(() => {
+    scanTimer = null;
+    scanRequested = { t: performance.now() };
+    announce("scanStart", "scan-start");
+  }, GESTURE.doubleTapMs + 10);
 }
 // The whole camera and result area is the scan button. Hold, swipe and the rest: see gestures.js
 attachGestures(el.tapZone, {
   tap: scanNow,
-  hold: toggleMode,
-  right: () => { if (lastSpoken) say(lastSpoken, lastClips); },
-  left: () => { if (settings.mode === "one") undoLast(); },
-  up: () => { if (settings.mode === "one") clearTally(); },
-  down: () => { if (!el.torch.hidden) el.torch.click(); },
+  doubleTap: () => { cancelScan(); toggleMode(); },
+  hold: sayHelp,
+  right: () => { if (lastSpoken) say(lastSpoken, lastClips); else announce("nothingRepeat", "nothing-repeat"); },
+  left: () => { if (settings.mode === "one") undoLast(); else announce("oneOnly", "one-only"); },
+  up: () => { if (settings.mode === "one") clearTally(); else announce("oneOnly", "one-only"); },
+  down: () => { if (!el.torch.hidden) el.torch.click(); else announce("noTorch", "no-torch"); },
 });
+el.helpBtn.addEventListener("click", sayHelp);
 if (DEBUG) el.meta.addEventListener("click", () => say(STRINGS[settings.lang].total(150)));   // debug: tap the pill to test the voice
 el.repeat.addEventListener("click", () => {
-  if (lastSpoken) say(lastSpoken, lastClips);
+  if (lastSpoken) say(lastSpoken, lastClips); else announce("nothingRepeat", "nothing-repeat");
 });
 el.torch.addEventListener("click", async () => {
-  if (!videoTrack) return;
+  if (!videoTrack) { announce("noTorch", "no-torch"); return; }
   try {
     torchOn = !torchOn;
     await videoTrack.applyConstraints({ advanced: [{ torch: torchOn }] });
     say(torchOn ? STRINGS[settings.lang].torchOn : STRINGS[settings.lang].torchOff, [torchOn ? "torch-on" : "torch-off"]);
-  } catch { torchOn = false; }
+  } catch { torchOn = false; announce("noTorch", "no-torch"); }
 });
 
 function refreshLangBtn() { el.langBtn.textContent = settings.lang === "en" ? "EN" : "FIL"; }
@@ -567,7 +605,7 @@ el.langBtn.addEventListener("click", () => {
   store.set("pc_lang", settings.lang);
   refreshLangBtn();
   el.langSelect.value = settings.lang;
-  say(settings.lang === "en" ? "English" : "Filipino");
+  announce("langSet", "lang-set");
 });
 
 el.settingsBtn.addEventListener("click", () => {
@@ -582,7 +620,7 @@ el.settingsBtn.addEventListener("click", () => {
   checkOffline();
   el.settings.showModal();
 });
-el.langSelect.addEventListener("change", () => { settings.lang = el.langSelect.value; store.set("pc_lang", settings.lang); refreshLangBtn(); });
+el.langSelect.addEventListener("change", () => { settings.lang = el.langSelect.value; store.set("pc_lang", settings.lang); refreshLangBtn(); announce("langSet", "lang-set"); });
 el.voiceSelect.addEventListener("change", () => { settings.voice = el.voiceSelect.value; store.set("pc_voice", settings.voice); applyVoiceMode(); });
 el.themeSelect.addEventListener("change", () => { settings.theme = el.themeSelect.value; store.set("pc_theme", settings.theme); applyTheme(); });
 el.autoStartToggle.addEventListener("change", () => { settings.autostart = el.autoStartToggle.checked; store.set("pc_autostart", settings.autostart); });

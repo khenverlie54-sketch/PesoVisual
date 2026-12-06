@@ -1,9 +1,9 @@
-// Peso Visual service worker.
+// Ilanto service worker.
 // Heavy, rarely-changing files (model, onnx runtime) are cache-first.
 // App files are stale-while-revalidate, so edits show up on the next reload.
 // If you change model/banknotes.onnx or anything in lib/, bump CACHE_VERSION.
 
-const CACHE_VERSION = "pesocount-v18";
+const CACHE_VERSION = "pesocount-v20";
 
 const ASSETS = [
   "./",

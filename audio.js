@@ -10,13 +10,14 @@
 //   count-1 ... count-10, pesos, atleast, cutnote, cutnote-short
 //   fil only: na, bill, kabuuan        en only: total, bill, bills, of                 for "at least 150 pesos. Another bill is cut off."
 //   guide-none, guide-edge, guide-overlap, guide-unsure, guide-far, guide-dark, guide-bright
-//   app-starting, app-ready, camera-error, torch-on, torch-off
+//   app-starting, ready, help, camera-error, torch-on, torch-off, lang-set, scan-start, nothing-repeat, one-only, no-torch
 //   move-bill, dir-left, dir-right, dir-up, dir-down, and      ("Move the bill to the right and down")
 //   mode-one, mode-all, tally-cleared, tally-undone, tally-restored   (one-at-a-time counting with a running total)
 
 const MAX_PER_DENOMINATION = 10;   // count-1 ... count-10 are recorded
 let player = null;                 // created on first use, so this file can also be imported in Node tests
 let job = 0;                       // a newer message cancels an older one
+const PROBE = "amount-10";          // a clip every recorded set has: if it is missing, the language has no recordings
 const clipUrls = new Map();        // "fil/amount-100" -> Promise<object URL | null>
 
 /**
@@ -109,7 +110,8 @@ export function allClipNames(lang = "fil") {
   for (let n = 1; n <= MAX_PER_DENOMINATION; n++) names.push(`count-${n}`);
   names.push(...(lang === "en" ? ["total", "bill", "bills", "of"] : ["na", "bill", "kabuuan"]));
   names.push("pesos", "atleast", "cutnote", "cutnote-short");
-  names.push("app-starting", "app-ready", "camera-error", "torch-on", "torch-off");
+  names.push("app-starting", "ready", "help", "camera-error", "torch-on", "torch-off");
+  names.push("lang-set", "scan-start", "nothing-repeat", "one-only", "no-torch");
   names.push("move-bill", "dir-left", "dir-right", "dir-up", "dir-down", "and");
   names.push("mode-one", "mode-all", "tally-cleared", "tally-undone", "tally-restored");
   for (const s of ["none", "edge", "overlap", "unsure", "far", "dark", "bright"]) names.push(`guide-${s}`);
@@ -140,7 +142,7 @@ function loadClip(lang, name) {
 
 /** Fetch every clip once while online, so the service worker keeps them and later playback works offline. */
 export async function preloadClips(lang) {
-  if (!(await loadClip(lang, "app-ready"))) { noClips.add(lang); return; }   // no recordings for this language
+  if (!(await loadClip(lang, PROBE))) { noClips.add(lang); return; }   // no recordings for this language
   noClips.delete(lang);
   const names = allClipNames(lang);
   for (let i = 0; i < names.length; i += 6) await Promise.all(names.slice(i, i + 6).map((n) => loadClip(lang, n)));
@@ -192,8 +194,11 @@ export async function playClips(names, lang = "fil") {
   // Load everything first so a missing file never leaves a half-spoken total.
   const loaded = await Promise.all(names.map((n) => loadClip(lang, n)));
   if (mine !== job) return true;
-  if (loaded.every((u) => !u)) noClips.add(lang);   // the folder doesn't exist: stop trying
-  if (loaded.some((u) => !u)) return false;
+  if (loaded.some((u) => !u)) {
+    // One missing clip (a message not recorded yet) is normal: the phone voice says it. Only a missing PROBE means no folder.
+    if (!(await loadClip(lang, PROBE))) noClips.add(lang);
+    return false;
+  }
   try {
     for (const url of loaded) {
       if (mine !== job) return true;

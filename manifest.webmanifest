@@ -1,12 +1,12 @@
 {
-  "name": "Peso Visual",
-  "short_name": "Peso Visual",
+  "name": "Ilanto",
+  "short_name": "Ilanto",
   "description": "Offline banknote detection and total amount announcement for visually impaired Filipinos.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#f8f9fa",
+  "background_color": "#5ce2e7",
   "theme_color": "#f8f9fa",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },

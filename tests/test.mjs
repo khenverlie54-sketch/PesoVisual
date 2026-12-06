@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { CONFIG } from "../config.js";
 import { letterboxParams, decodeYolo, nms, iou, lightStats, parseModelNames } from "../detect.js";
-import { classify, attachGestures, GESTURE } from "../gestures.js";
+import { classify, attachGestures, GESTURE, isDoubleTap } from "../gestures.js";
 import { amountClips, resultClips, guidanceClips, tallyClips, allClipNames } from "../audio.js";
 import { analyze, Tracker, resultText, guidanceText, classifyLight, LightMonitor, reconcileLabels, STRINGS } from "../logic.js";
 
@@ -521,7 +521,7 @@ const touch = (t, id, x, y) => t.fire("pointerdown", { pointerId: id, clientX: x
 const lift = (t, id, x, y) => t.fire("pointerup", { pointerId: id, clientX: x, clientY: y });
 const rig = (g = { ...GESTURE, holdMs: 30 }) => {
   const t = fakeTarget(), calls = [];
-  attachGestures(t, Object.fromEntries(["tap", "hold", "left", "right", "up", "down"].map((k) => [k, () => calls.push(k)])), g);
+  attachGestures(t, Object.fromEntries(["tap", "doubleTap", "hold", "left", "right", "up", "down"].map((k) => [k, () => calls.push(k)])), g);
   return { t, calls };
 };
 test("gestures: a tap fires once, and its own click does not fire a second time", () => {
@@ -558,10 +558,42 @@ test("gestures: a second finger cancels everything", () => {
   lift(t, 2, 200, 200); lift(t, 1, 100, 100);
   assert.deepEqual(calls, []);
 });
+test("gestures: two quick taps = tap then doubleTap; slow or far-apart taps are two taps", async () => {
+  let r = rig();
+  touch(r.t, 1, 100, 100); lift(r.t, 1, 100, 100);
+  touch(r.t, 2, 105, 102); lift(r.t, 2, 105, 102);
+  assert.deepEqual(r.calls, ["tap", "doubleTap"]);
+  touch(r.t, 3, 100, 100); lift(r.t, 3, 100, 100);            // a third tap starts over
+  assert.deepEqual(r.calls, ["tap", "doubleTap", "tap"]);
+  r = rig();
+  touch(r.t, 1, 100, 100); lift(r.t, 1, 100, 100);
+  touch(r.t, 2, 300, 400); lift(r.t, 2, 300, 400);
+  assert.deepEqual(r.calls, ["tap", "tap"]);
+  assert.equal(isDoubleTap({ t: 0, x: 0, y: 0 }, { t: GESTURE.doubleTapMs + 1, x: 0, y: 0 }), false);
+  assert.equal(isDoubleTap(null, { t: 5, x: 0, y: 0 }), false);
+});
+test("gestures: a swipe between two taps breaks the double tap", () => {
+  const { t, calls } = rig();
+  touch(t, 1, 100, 100); lift(t, 1, 100, 100);
+  touch(t, 2, 100, 300); lift(t, 2, 100, 200);                // swipe up
+  touch(t, 3, 100, 100); lift(t, 3, 100, 100);
+  assert.deepEqual(calls, ["tap", "up", "tap"]);
+});
+test("every action has words in both languages and a clip name in both clip lists", () => {
+  const keys = ["help", "welcome", "langSet", "scanStart", "nothingRepeat", "oneOnly", "noTorch", "tapForSound", "starting", "torchOn", "torchOff", "modeOne", "modeAll", "tallyCleared", "cameraError"];
+  for (const l of ["en", "fil"]) for (const k of keys) assert.ok(STRINGS[l][k] && STRINGS[l][k].length > 5, `${l}.${k}`);
+  for (const l of ["en", "fil"]) {
+    const names = allClipNames(l);
+    for (const c of ["ready", "help", "lang-set", "scan-start", "nothing-repeat", "one-only", "no-torch", "torch-on", "torch-off", "mode-one", "mode-all", "tally-cleared", "app-starting", "camera-error"]) assert.ok(names.includes(c), `${l} ${c}`);
+    assert.ok(!names.includes("app-ready"));
+  }
+  assert.match(STRINGS.en.help, /tap twice/i); assert.match(STRINGS.fil.help, /dalawang pindot/i);
+});
 test("tally restore clip and welcome text mention the gestures", () => {
   assert.ok(allClipNames("en").includes("tally-restored") && allClipNames("fil").includes("tally-restored"));
   assert.match(STRINGS.en.welcome, /tap anywhere/i);
   assert.match(STRINGS.fil.welcome, /kahit saan/i);
+  assert.match(STRINGS.en.welcome, /hold/i); assert.match(STRINGS.fil.welcome, /matagal/i);
 });
 test("audio folders are named like config.audioLangs (a folder called 'eng' is never loaded)", () => {
   const folders = readdirSync(new URL("../audio/", import.meta.url));

@@ -1,4 +1,4 @@
-// Peso Visual settings. Edit these to tune the app without touching the logic.
+// Ilanto settings. Edit these to tune the app without touching the logic.
 export const CONFIG = {
   // Model file exported from YOLOv8/YOLO11 (see training/README.md).
   modelPath: "model/banknotes.onnx",
@@ -27,7 +27,7 @@ export const CONFIG = {
   stableMs: 1500,           // ...and it must also stay the same for this long (about 1.5 seconds)
   unlockMs: 2500,           // a bill that stays unclear this long counts as "gone", so the next one is announced
   emptyFramesToReset: 2,
-  autoStartSeconds: 3,        // the start screen counts down and starts by itself (if the phone allows sound without a tap)
+  autoStartSeconds: 3,        // the start screen counts down and starts by itself (sound may stay off until the first touch, then the app says it is ready)
   tallyGapMs: 1000,           // one-at-a-time mode: the scene must be empty this long before the next bill counts
   dirCooldownMs: 2500,      // "move the bill left" can repeat this often while the user is adjusting
   guidanceCooldownMs: 3500, // minimum gap between spoken guidance messages
@@ -46,5 +46,6 @@ export const CONFIG = {
   // Loop speed (ms between detections). Phones are slow on wasm, so don't go too low.
   loopDelayMs: 150,
 
-  appVersion: "1.0.0",
+  appVersion: "1.1.0",
+  guideLaunches: 3,           // the first launches also speak the full gesture guide after "ready"
 };

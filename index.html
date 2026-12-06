@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <title>Peso Visual</title>
+  <title>Ilanto</title>
   <link rel="stylesheet" href="styles.css">
   <script>
     // Apply the saved theme before first paint so the page doesn't flash the wrong colors.
@@ -22,7 +22,7 @@
   <!-- Start screen: a tap is required so the browser allows camera and speech -->
   <main id="start" class="start">
     <img class="logo logo-lg" src="icons/icon-192.png" alt="" width="88" height="88">
-    <h1>Peso Visual</h1>
+    <h1>Ilanto</h1>
     <p class="lead">Lay your bills flat, point the camera, and hear the total.</p>
 
     <button id="startBtn" class="btn btn-primary" type="button">
@@ -34,7 +34,7 @@
     <ul class="tips">
       <li>Keep bills flat and apart from each other.</li>
       <li>Hold the phone steady until you hear the total.</li>
-      <li>Tap <strong>anywhere</strong> on the screen to scan.</li>
+      <li>Tap <strong>anywhere</strong> to scan. Tap <strong>twice</strong> to switch counting mode. <strong>Hold</strong> to hear all gestures.</li>
     </ul>
     <p class="note">Works offline after the first load. Camera images stay on your phone.</p>
   </main>
@@ -44,9 +44,10 @@
     <header class="appbar">
       <div class="brand">
         <img class="logo" src="icons/icon-192.png" alt="" width="36" height="36">
-        <span class="brand-name">Peso Visual</span>
+        <span class="brand-name">Ilanto</span>
       </div>
       <div class="appbar-actions">
+        <button id="helpBtn" class="chip" type="button" aria-label="Hear how to use the gestures">?</button>
         <button id="modeBtn" class="chip" type="button" aria-label="Counting mode">ALL</button>
         <button id="langBtn" class="chip" type="button" aria-label="Voice language">EN</button>
         <button id="settingsBtn" class="icon-btn" type="button" aria-label="Settings">
@@ -59,7 +60,7 @@
 
     <main class="layout">
       <!-- The whole camera and result area is one big button: tap to scan, hold to change mode, swipe for the rest (see gestures.js) -->
-      <button id="tapZone" class="tapzone" type="button" aria-label="Scan now. Tap anywhere to scan. Hold to switch counting mode."></button>
+      <button id="tapZone" class="tapzone" type="button" aria-label="Scan now. Tap anywhere to scan. Tap twice to switch counting mode. Hold to hear the gestures."></button>
       <section id="stage" class="stage" aria-label="Camera view">
         <div id="frame" class="frame">
           <video id="video" playsinline muted autoplay></video>
@@ -108,8 +109,8 @@
       <label class="field">
         <span>Voice language</span>
         <select id="langSelect">
-          <option value="en">English</option>
           <option value="fil">Filipino</option>
+          <option value="en">English</option>
         </select>
       </label>
 
@@ -143,7 +144,7 @@
         <input type="checkbox" id="boxToggle" role="switch">
       </label>
 
-      <p class="note"><strong>Touch gestures</strong> (anywhere on the camera view): tap = scan, hold = switch counting mode, swipe right = repeat, swipe left = undo last bill, swipe up = clear the total, swipe down = light.</p>
+      <p class="note"><strong>Touch gestures</strong> (anywhere on the camera view): tap = scan, double tap = switch counting mode, hold = hear the gestures, swipe right = repeat, swipe left = undo last bill, swipe up = clear the total, swipe down = light.</p>
 
       <div class="row">
         <button id="exportBtn" type="button" class="btn btn-outline">Export log (CSV)</button>
@@ -151,7 +152,7 @@
       </div>
       <p id="logInfo" class="note"></p>
       <p id="offlineInfo" class="note"></p>
-      <p class="note">Peso Visual <span id="ver"></span></p>
+      <p class="note">Ilanto <span id="ver"></span></p>
 
       <button class="btn btn-primary" value="close">Done</button>
     </form>

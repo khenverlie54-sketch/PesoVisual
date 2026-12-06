@@ -1,6 +1,7 @@
 // Touch gestures for the whole screen, so a user who can't see the buttons never has to find one.
 //   tap        scan now (or read the total again)
-//   hold       switch between "all bills at once" and "one bill at a time"
+//   double tap switch between "all bills at once" and "one bill at a time" (the first tap's scan is cancelled by the app)
+//   hold       say the gesture guide
 //   swipe right  repeat the last message      swipe left   undo the last bill (one-at-a-time mode)
 //   swipe up     clear the total              swipe down   light on / off
 // A screen reader (TalkBack, VoiceOver) takes over touches and sends a plain click instead; that counts as a tap.
@@ -10,6 +11,8 @@ export const GESTURE = {
   swipeMin: 60,       // px a swipe must travel
   swipeMaxMs: 900,    // slower drags are not swipes
   holdMs: 650,        // press this long without moving = hold
+  doubleTapMs: 400,   // a second tap this soon after the first (and close to it) = double tap
+  doubleTapMove: 60,  // px between the two taps
   dominance: 1.5,     // a swipe must be clearly more horizontal than vertical (or the reverse)
 };
 
@@ -24,14 +27,21 @@ export function classify({ dx, dy, dt }, g = GESTURE) {
   return null;
 }
 
+/** Is this tap the second half of a double tap? prev / cur = { t (ms), x, y } */
+export function isDoubleTap(prev, cur, g = GESTURE) {
+  return !!prev && cur.t - prev.t <= g.doubleTapMs && Math.hypot(cur.x - prev.x, cur.y - prev.y) <= g.doubleTapMove;
+}
+
 /**
- * Listen on `target` and call handlers.tap / hold / left / right / up / down.
+ * Listen on `target` and call handlers.tap / doubleTap / hold / left / right / up / down.
+ * A tap is reported at once (no waiting); a second tap soon after is reported as doubleTap instead of tap.
  * A hold fires while the finger is still down (so it can buzz right away); the lift after it does nothing.
  * Two fingers cancel the gesture, so a stray palm never counts.
  */
 export function attachGestures(target, handlers, g = GESTURE) {
   let cur = null;          // the touch in progress
   let lastEnd = -Infinity; // when the last touch ended, to tell a real tap's click from a screen-reader click
+  let lastTap = null;      // the previous tap, for double taps
 
   const stop = () => { if (cur && cur.timer) clearTimeout(cur.timer); };
   const done = () => { stop(); cur = null; lastEnd = performance.now(); };
@@ -57,6 +67,11 @@ export function attachGestures(target, handlers, g = GESTURE) {
     done();
     if (c.cancelled || c.held) return;
     const kind = classify({ dx: e.clientX - c.x, dy: e.clientY - c.y, dt: performance.now() - c.t }, g);
+    if (kind === "tap") {
+      const now = { t: performance.now(), x: e.clientX, y: e.clientY };
+      if (handlers.doubleTap && isDoubleTap(lastTap, now, g)) { lastTap = null; handlers.doubleTap(); return; }
+      lastTap = now;
+    } else lastTap = null;
     if (kind && handlers[kind]) handlers[kind]();
   });
 
