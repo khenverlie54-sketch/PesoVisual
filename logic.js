@@ -97,7 +97,11 @@ export function analyze(dets, frameW, frameH, labels, cfg, light = "ok") {
     }
   }
 
-  if (uncertain.length > 0) return { ...base, state: edgeUncertain.length > 0 ? "edge" : badLight ? light : "unsure" };
+  // Bright light or glare makes shiny spots and patterned surfaces look like faint bills. When the model is sure of at least
+  // one bill, those faint detections must not cancel the scan, so they are ignored. A faint box at the picture edge still
+  // guides the user, because it may be a real bill that is cut off.
+  const ignoreFaint = light === "bright" && accepted.length > 0 && edgeUncertain.length === 0;
+  if (uncertain.length > 0 && !ignoreFaint) return { ...base, state: edgeUncertain.length > 0 ? "edge" : badLight ? light : "unsure" };
 
   // Too far away: smallest fully visible bill is a tiny part of the frame
   const smallest = Math.min(...accepted.map(area));
