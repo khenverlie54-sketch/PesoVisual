@@ -38,10 +38,10 @@ export const CONFIG = {
   // Lighting check (average brightness 0-255 of the camera picture). UNTUNED: adjust after testing on real phones.
   // Use ?debug=1 to see the live brightness number next to the bill count.
   darkMean: 40,            // average brightness below this = too dark
-  brightMean: 235,         // above this = too bright
-  blownFraction: 0.55,     // share of nearly-white pixels above this = glare / washed out
-  lightFrames: 4,          // lighting must be bad this many frames in a row before speaking
-  lightCooldownMs: 8000,   // minimum gap between spoken lighting messages
+  brightMean: 248,         // above this = too bright
+  blownFraction: 0.8,      // share of nearly-white pixels above this = glare / washed out
+  lightFrames: 10,         // lighting must be bad this many frames in a row before speaking
+  lightCooldownMs: 20000,   // minimum gap between spoken lighting messages
 
   // Languages that have recorded clips in audio/<lang>/ (see audio.js). Others use the phone's voice.
   audioLangs: ["fil", "en"],

@@ -178,8 +178,8 @@ export class Tracker {
   /** Minimum time between two spoken problems. cfg.guidanceEveryMs gives every kind the same steady rhythm. */
   gap(kind) {
     const c = this.cfg;
+    if (kind === "light") return c.lightCooldownMs || c.guidanceEveryMs || c.guidanceCooldownMs;   // lighting speaks less often than other guidance
     if (c.guidanceEveryMs) return c.guidanceEveryMs;
-    if (kind === "light") return c.lightCooldownMs || c.guidanceCooldownMs;
     if (kind === "move") return c.dirCooldownMs || c.guidanceCooldownMs;
     return c.guidanceCooldownMs;
   }

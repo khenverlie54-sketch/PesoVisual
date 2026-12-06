@@ -11,8 +11,8 @@ export const GESTURE = {
   swipeMin: 60,       // px a swipe must travel
   swipeMaxMs: 900,    // slower drags are not swipes
   holdMs: 650,        // press this long without moving = hold
-  doubleTapMs: 400,   // a second tap this soon after the first (and close to it) = double tap
-  doubleTapMove: 60,  // px between the two taps
+  doubleTapMs: 250,   // a second tap this soon after the first (and close to it) = double tap
+  doubleTapMove: 40,  // px between the two taps
   dominance: 1.5,     // a swipe must be clearly more horizontal than vertical (or the reverse)
 };
 
