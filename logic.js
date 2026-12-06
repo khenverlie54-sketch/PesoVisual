@@ -292,7 +292,7 @@ export const STRINGS = {
     coinWord: "coin",
   },
   fil: {
-    speechLang: ["fil-PH", "tl-PH", "en-PH", "fil"],
+    speechLang: ["fil-PH", "tl-PH", "en-PH", "en-US"],
     none: "Walang nakitang pera. Itapat ang pera sa camera.",
     edge: "May putol na bahagi ng pera. Ilayo nang kaunti ang telepono.",
     overlap: "Magkapatong ang mga pera. Ihiwalay ang mga ito sa patag na ibabaw.",
