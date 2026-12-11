@@ -3,7 +3,7 @@
 // App files are stale-while-revalidate, so edits show up on the next reload.
 // If you change model/banknotes.onnx or anything in lib/, bump CACHE_VERSION.
 
-const CACHE_VERSION = "pesocount-v20";
+const CACHE_VERSION = "pesocount-v21";
 
 const ASSETS = [
   "./",
@@ -14,6 +14,7 @@ const ASSETS = [
   "logic.js",
   "audio.js",
   "gestures.js",
+  "learn.js",
   "config.js",
   "manifest.webmanifest",
   "icons/icon-192.png",
@@ -59,6 +60,7 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
+  if (url.pathname.includes("/api/")) return;   // Learn mode talks to the helper server: never cache those answers
 
   event.respondWith(handle(req, url));
 });

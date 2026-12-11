@@ -49,6 +49,12 @@ export const CONFIG = {
   // Loop speed (ms between detections). Phones are slow on wasm, so don't go too low.
   loopDelayMs: 150,
 
-  appVersion: "1.1.0",
+  // Learn mode (object explorer). Leave apiBase empty when server/main.py serves this app.
+  // If the app is hosted somewhere else, put the helper server address here, e.g. "https://ilanto-helper.onrender.com"
+  apiBase: "",
+  learnMaxPx: 1024,        // photos are shrunk to this many pixels (long side) before upload
+  learnHistoryMax: 40,     // how many identified objects are kept on the device
+
+  appVersion: "1.2.0",
   guideLaunches: 0,           // how many launches also speak the full gesture guide after "ready" (0 = never; hold the screen to hear it)
 };

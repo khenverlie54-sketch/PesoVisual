@@ -2,7 +2,7 @@
 
 Offline Progressive Web App that detects **multiple Philippine banknotes** in one camera view, speaks each denomination and the **total amount** (English or Filipino), and gives **spoken framing guidance** ("move the phone farther away", "spread the bills apart"). Built for the thesis *Multiple Banknote Detection and Total Amount Recognition for Visually Impaired Filipinos*.
 
-Everything runs in the browser. No server-side processing, no images uploaded or stored.
+Money mode runs entirely in the browser: no server-side processing, no images uploaded or stored. (Learn mode sends the photo you choose to the helper server; see below.)
 
 ## Try it right now (no model needed)
 
@@ -14,6 +14,12 @@ python3 -m http.server 8080
 Open `http://localhost:8080/?demo=1` in Chrome, tap **Start**. Demo mode simulates detections so you can see the whole flow: automatic announcement, framing guidance, the Scan button, Repeat, Filipino mode, settings and the CSV log. Without a trained model the app falls back to demo mode automatically and shows a yellow banner.
 
 `localhost` counts as a secure context, so the camera works. On a real phone you need HTTPS (see Hosting).
+
+## Learn mode (object explorer)
+
+A second tab, **Learn**, lets children point the camera at everyday objects and hear what they are, their shape, color, material and use, or add a photo of an unknown object to work out what it is. It needs the small helper server in `server/` (it keeps the Groq API key private). See [LEARN.md](LEARN.md).
+
+Note: Money mode still works fully offline and on any static host. Only Learn needs the server.
 
 ## Add your trained model
 

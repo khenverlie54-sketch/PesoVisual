@@ -3,9 +3,10 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Offline PWA for multiple Philippine banknote detection and total amount announcement.",
+  "description": "Offline PWA for Philippine banknote detection, plus a Learn mode that identifies everyday objects.",
   "scripts": {
     "start": "python3 -m http.server 8080",
-    "test": "node tests/test.mjs"
+    "test": "node tests/test.mjs && node tests/learn.test.mjs",
+    "learn": "python3 server/main.py"
   }
 }

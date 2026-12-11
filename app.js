@@ -4,6 +4,7 @@ import { reconcileLabels, analyze, Tracker, LightMonitor, classifyLight, guidanc
 import * as ort from "./lib/ort.wasm.min.mjs";
 import { attachGestures, GESTURE } from "./gestures.js";
 import { unlockAudio, playClips, stopClips, resultClips, guidanceClips, tallyClips, preloadClips, hasClips } from "./audio.js";
+import { initLearn } from "./learn.js";
 
 // ---------- onnxruntime-web (served from ./lib so it works offline) ----------
 ort.env.wasm.wasmPaths = new URL("./lib/", import.meta.url).href;
@@ -24,6 +25,7 @@ const el = {
   voiceSelect: $("voiceSelect"), themeSelect: $("themeSelect"), autoToggle: $("autoToggle"), boxToggle: $("boxToggle"),
   exportBtn: $("exportBtn"), clearBtn: $("clearBtn"), logInfo: $("logInfo"),
   offlineInfo: $("offlineInfo"), ver: $("ver"),
+  moneyView: $("moneyView"), learnView: $("learnView"), tabMoney: $("tabMoney"), tabLearn: $("tabLearn"),
 };
 
 // ---------- settings (localStorage can fail in private mode, so wrap it) ----------
@@ -76,6 +78,8 @@ let stream = null;
 let videoTrack = null;
 let torchOn = false;
 let voices = [];
+let view = "money";        // which part of the app is showing: "money" (banknotes) or "learn" (object explorer)
+let learn = null;          // set by initLearn() near the end of this file
 
 // ---------- speech ----------
 function loadVoices() { voices = window.speechSynthesis ? speechSynthesis.getVoices() : []; }
@@ -396,7 +400,7 @@ function demoDetect(w, h) {
 async function loop() {
   if (!running) return;
   try {
-    if (!document.hidden && !scanHold && !scanBusy) {
+    if (!document.hidden && view === "money" && !scanHold && !scanBusy) {
       const hasVideo = el.video.videoWidth > 0;
       const w = hasVideo ? el.video.videoWidth : 640;
       const h = hasVideo ? el.video.videoHeight : 480;
@@ -494,7 +498,7 @@ document.addEventListener("pointerdown", () => {
   soundLocked = false;
   unlockedAt = performance.now();
   unlockAudio();
-  setTimeout(() => { if (running) announceReady(); }, 150);
+  setTimeout(() => { if (running && view === "money") announceReady(); }, 150);
 }, true);
 
 async function start() {
@@ -658,7 +662,7 @@ el.tapZone.addEventListener("pointerdown", () => {
   if (c) pending = { canvas: c, at: performance.now() };
   endFreeze();   // a new touch brings the live view back
 }, true);
-el.helpBtn.addEventListener("click", sayHelp);
+el.helpBtn.addEventListener("click", () => { if (view === "learn" && learn) { vibrate(40); learn.help(); } else sayHelp(); });
 if (DEBUG) el.meta.addEventListener("click", () => say(STRINGS[settings.lang].total(150)));   // debug: tap the pill to test the voice
 el.repeat.addEventListener("click", () => {
   if (lastSpoken) say(lastSpoken, lastClips); else announce("nothingRepeat", "nothing-repeat");
@@ -672,7 +676,7 @@ el.torch.addEventListener("click", async () => {
   } catch { torchOn = false; announce("noTorch", "no-torch"); }
 });
 
-function refreshLangBtn() { el.langBtn.textContent = settings.lang === "en" ? "EN" : "FIL"; }
+function refreshLangBtn() { el.langBtn.textContent = settings.lang === "en" ? "EN" : "FIL"; if (learn) learn.refreshLang(); }
 el.langBtn.addEventListener("click", () => {
   settings.lang = settings.lang === "en" ? "fil" : "en";
   store.set("pc_lang", settings.lang);
@@ -707,6 +711,41 @@ window.addEventListener("resize", layoutFrame);
 if ("ResizeObserver" in window) new ResizeObserver(layoutFrame).observe(el.stage); // keeps the camera sized when the layout changes
 window.addEventListener("orientationchange", () => setTimeout(layoutFrame, 300));
 window.addEventListener("beforeunload", () => { if (stream) stream.getTracks().forEach((t) => t.stop()); });
+
+
+// ---------- main navigation: Money | Learn ----------
+// Only one part uses the camera at a time. The Money detection loop pauses while Learn is showing (see loop()).
+function setView(next) {
+  if (next === view) return;
+  view = next;
+  const money = view === "money";
+  el.app.dataset.view = view;
+  el.moneyView.hidden = !money;
+  el.learnView.hidden = money;
+  el.modeBtn.hidden = !money;   // 1x1 / ALL counting only means something for bills
+  el.tabMoney.setAttribute("aria-current", money ? "page" : "false");
+  el.tabLearn.setAttribute("aria-current", money ? "false" : "page");
+  stopClips();
+  try { window.speechSynthesis && speechSynthesis.cancel(); } catch { /* ignore */ }
+  cancelScan();
+  endFreeze();
+  if (money) {
+    learn.leave();
+    layoutFrame();      // the camera box had no size while hidden
+    tracker.reset();    // don't announce an old scene the moment we come back
+  } else {
+    learn.enter();
+  }
+}
+el.tabMoney.addEventListener("click", () => setView("money"));
+el.tabLearn.addEventListener("click", () => setView("learn"));
+learn = initLearn({
+  getStream: () => stream,
+  getLang: () => settings.lang,
+  say: (text) => say(text, null),
+  vibrate,
+  store,
+});
 
 refreshLangBtn();
 applyTheme();
