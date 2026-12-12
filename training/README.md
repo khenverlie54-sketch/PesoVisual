@@ -47,7 +47,7 @@ best = YOLO("runs/detect/train/weights/best.pt")
 best.export(format="onnx", imgsz=640, opset=12, simplify=True, dynamic=False)
 ```
 
-Copy `best.onnx` to `pesocount/model/banknotes.onnx`. Expected size: about 12 MB for the `n` models. Then bump `CACHE_VERSION` in `sw.js`.
+Copy `best.onnx` to `tuklasin/model/banknotes.onnx`. Expected size: about 12 MB for the `n` models. Then bump `CACHE_VERSION` in `sw.js`.
 
 ## 5. Measure what the thesis needs
 

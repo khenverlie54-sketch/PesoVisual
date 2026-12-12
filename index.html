@@ -6,11 +6,12 @@
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#f8f9fa" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#131314" media="(prefers-color-scheme: dark)">
-  <meta name="description" content="Offline banknote detection and total amount announcement for visually impaired Filipinos.">
+  <meta name="description" content="Point your camera to hear the total of your peso bills and to learn what everyday objects are. Made for visually impaired Filipinos.">
   <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <title>Ilanto</title>
+  <title>Tuklasin</title>
   <link rel="stylesheet" href="styles.css">
   <script>
     // Apply the saved theme before first paint so the page doesn't flash the wrong colors.
@@ -21,36 +22,37 @@
 
   <!-- Start screen: a tap is required so the browser allows camera and speech -->
   <main id="start" class="start">
+    <button id="startLang" class="chip start-lang" type="button" aria-label="Language">FIL</button>
     <img class="logo logo-lg" src="icons/icon-192.png" alt="" width="88" height="88">
-    <h1>Ilanto</h1>
-    <p class="lead">Lay your bills flat, point the camera, and hear the total.</p>
+    <h1>Tuklasin</h1>
+    <p class="lead" data-i18n="startLead">Lay your bills flat, point the camera, and hear the total.</p>
 
     <button id="startBtn" class="btn btn-primary" type="button">
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM9 2 7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg>
-      Start
+      <span data-i18n="startBtn">Start</span>
     </button>
     <p id="autoNote" class="auto-note" role="status"></p>
 
     <ul class="tips">
-      <li>Keep bills flat and apart from each other.</li>
-      <li>Hold the phone steady until you hear the total.</li>
-      <li>Tap <strong>anywhere</strong> to scan. Tap <strong>twice</strong> to switch counting mode. <strong>Hold</strong> to hear all gestures.</li>
+      <li data-i18n="startTip1">Keep bills flat and apart from each other.</li>
+      <li data-i18n="startTip2">Hold the phone steady until you hear the total.</li>
+      <li data-i18n-html="startTip3">Tap <strong>anywhere</strong> to scan. Tap <strong>twice</strong> to switch counting mode. <strong>Hold</strong> to hear all gestures.</li>
     </ul>
-    <p class="note">Works offline after the first load. Camera images stay on your phone.</p>
+    <p class="note" data-i18n="startNote">Money counting works offline and your bill pictures never leave the phone. A photo of an object is sent to our helper only when you press Identify.</p>
   </main>
 
   <!-- Main screen -->
-  <div id="app" class="app" hidden>
+  <div id="app" class="app" data-view="money" hidden>
     <header class="appbar">
       <div class="brand">
         <img class="logo" src="icons/icon-192.png" alt="" width="36" height="36">
-        <span class="brand-name">Ilanto</span>
+        <span class="brand-name">Tuklasin</span>
       </div>
       <div class="appbar-actions">
-        <button id="helpBtn" class="chip" type="button" aria-label="Hear how to use the gestures">?</button>
+        <button id="helpBtn" class="chip" type="button" data-i18n-aria="helpAria" aria-label="Hear how to use the app">?</button>
         <button id="modeBtn" class="chip" type="button" aria-label="Counting mode">ALL</button>
-        <button id="langBtn" class="chip" type="button" aria-label="Voice language">EN</button>
-        <button id="settingsBtn" class="icon-btn" type="button" aria-label="Settings">
+        <button id="langBtn" class="chip" type="button" data-i18n-aria="langAria" aria-label="Language">EN</button>
+        <button id="settingsBtn" class="icon-btn" type="button" data-i18n-aria="settingsAria" aria-label="Settings">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.488.488 0 0 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
         </button>
       </div>
@@ -58,10 +60,10 @@
 
     <div id="banner" class="banner" hidden></div>
 
-    <main class="layout">
+    <main id="moneyView" class="layout">
       <!-- The whole camera and result area is one big button: tap to scan, hold to change mode, swipe for the rest (see gestures.js) -->
-      <button id="tapZone" class="tapzone" type="button" aria-label="Scan now. Tap anywhere to scan. Tap twice to switch counting mode. Hold to hear the gestures."></button>
-      <section id="stage" class="stage" aria-label="Camera view">
+      <button id="tapZone" class="tapzone" type="button" data-i18n-aria="tapZoneAria" aria-label="Scan now. Tap anywhere to scan. Tap twice to switch counting mode. Hold to hear the gestures."></button>
+      <section id="stage" class="stage" data-i18n-aria="cameraView" aria-label="Camera view">
         <div id="frame" class="frame">
           <video id="video" playsinline muted autoplay></video>
           <canvas id="overlay"></canvas>
@@ -71,7 +73,7 @@
       </section>
 
       <section class="panel">
-        <div class="result" aria-label="Result">
+        <div class="result" data-i18n-aria="resultLabel" aria-label="Result">
           <div id="total" class="total idle" aria-hidden="true">&mdash;</div>
           <div id="message" class="message">Starting&hellip;</div>
           <!-- Screen reader mode speaks this. In app-voice mode it is silenced (aria-live off). -->
@@ -80,81 +82,164 @@
 
         <div class="controls">
           <div class="row">
-            <button id="repeat" class="btn btn-tonal" type="button" aria-label="Repeat">
+            <button id="repeat" class="btn btn-tonal" type="button" data-i18n-aria="repeatAria" aria-label="Repeat the last message">
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
-              <span class="lbl">Repeat</span>
+              <span class="lbl" data-i18n="repeat">Repeat</span>
             </button>
-            <button id="undo" class="btn btn-tonal" type="button" aria-label="Remove last bill" hidden>
+            <button id="undo" class="btn btn-tonal" type="button" data-i18n-aria="undoAria" aria-label="Remove last bill" hidden>
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62A7.96 7.96 0 0 1 12.5 10c3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 10.91 17.15 8 12.5 8z"/></svg>
-              <span class="lbl">Undo</span>
+              <span class="lbl" data-i18n="undo">Undo</span>
             </button>
-            <button id="clear" class="btn btn-tonal" type="button" aria-label="Clear the total and start a new count" hidden>
+            <button id="clear" class="btn btn-tonal" type="button" data-i18n-aria="clearAria" aria-label="Clear the total and start a new count" hidden>
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
-              <span class="lbl">Clear</span>
+              <span class="lbl" data-i18n="clear">Clear</span>
             </button>
-            <button id="torch" class="btn btn-tonal" type="button" aria-label="Light" hidden>
+            <button id="torch" class="btn btn-tonal" type="button" data-i18n-aria="lightAria" aria-label="Light" hidden>
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 2v11h3v9l7-12h-4l4-8z"/></svg>
-              <span class="lbl">Light</span>
+              <span class="lbl" data-i18n="light">Light</span>
             </button>
           </div>
         </div>
       </section>
     </main>
+
+    <!-- Learn: kid-friendly object explorer (see learn.js) -->
+    <section id="learnView" class="learn" data-i18n-aria="learnAria" aria-label="Identify objects" hidden>
+      <div id="learnNote" class="banner" role="status" hidden></div>
+      <div id="learnVoiceNote" class="banner" role="status" hidden></div>
+
+      <div class="seg" role="tablist" data-i18n-aria="learnTabs" aria-label="Object sections">
+        <button id="lTabCam" class="seg-btn" type="button" role="tab" aria-selected="true" aria-controls="lPaneCam" data-i18n="tabCamera">Camera</button>
+        <button id="lTabMys" class="seg-btn" type="button" role="tab" aria-selected="false" aria-controls="lPaneMys" tabindex="-1" data-i18n="tabMystery">Mystery</button>
+        <button id="lTabHist" class="seg-btn" type="button" role="tab" aria-selected="false" aria-controls="lPaneHist" tabindex="-1" data-i18n="tabHistory">History</button>
+      </div>
+
+      <div id="lPaneCam" class="lpane" role="tabpanel" aria-labelledby="lTabCam">
+        <div class="cam-box">
+          <video id="learnVideo" playsinline muted autoplay></video>
+          <img id="learnShot" alt="" hidden>
+          <div class="viewfinder" aria-hidden="true"></div>
+        </div>
+        <button id="learnGo" class="btn btn-primary" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM9 2 7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg>
+          <span data-i18n="identify">Identify</span>
+        </button>
+        <p id="learnStatus" class="note center" role="status" aria-live="polite"></p>
+        <div id="learnResult"></div>
+      </div>
+
+      <div id="lPaneMys" class="lpane" role="tabpanel" aria-labelledby="lTabMys" hidden>
+        <p class="lp" data-i18n="mysteryIntro">Found something you don't know? Add a photo and we will help work out what it is.</p>
+        <div class="row">
+          <button id="mysPick" class="btn btn-tonal" type="button" data-i18n="choosePhoto">Choose photo</button>
+          <button id="mysSnap" class="btn btn-tonal" type="button" data-i18n="takePhoto">Take photo</button>
+        </div>
+        <input id="mysFile" type="file" accept="image/*" hidden>
+        <input id="mysCam" type="file" accept="image/*" capture="environment" hidden>
+        <img id="mysPreview" class="mys-preview" data-i18n-alt="photoAlt" alt="The photo you added" hidden>
+        <label class="field">
+          <span data-i18n="noteLabel">What else do you know? (optional)</span>
+          <textarea id="mysNote" rows="2" maxlength="300" data-i18n-ph="notePlaceholder" placeholder="Where did you find it? How big is it?"></textarea>
+        </label>
+        <button id="mysGo" class="btn btn-primary" type="button" disabled data-i18n="findOut">Find out what it is</button>
+        <p id="mysStatus" class="note center" role="status" aria-live="polite"></p>
+        <div id="mysResult"></div>
+      </div>
+
+      <div id="lPaneHist" class="lpane" role="tabpanel" aria-labelledby="lTabHist" hidden>
+        <p id="histEmpty" class="note center" data-i18n="histEmpty">Nothing here yet. Objects you identify are saved here.</p>
+        <ul id="histList" class="hist"></ul>
+        <button id="histClear" class="btn btn-outline" type="button" data-i18n="histClear">Clear history</button>
+      </div>
+    </section>
+
+    <!-- Main navigation -->
+    <nav id="tabbar" class="tabbar" data-i18n-aria="navAria" aria-label="Main navigation">
+      <button id="tabMoney" class="tab" type="button" aria-current="page">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 14V6c0-1.1-.9-2-2-2H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zm-9-1c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm13-6v11c0 1.1-.9 2-2 2H4v-2h17V7h2z"/></svg>
+        <span data-i18n="navMoney">Money</span>
+      </button>
+      <button id="tabLearn" class="tab" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82zM12 3 1 9l11 6 9-4.91V17h2V9L12 3z"/></svg>
+        <span data-i18n="navLearn">Objects</span>
+      </button>
+    </nav>
   </div>
+
+  <dialog id="learnDetail" class="settings" aria-label="Saved object">
+    <div class="sheet">
+      <div id="detailBody"></div>
+      <button id="detailClose" class="btn btn-primary" type="button" data-i18n="done">Done</button>
+    </div>
+  </dialog>
 
   <dialog id="settings" class="settings" aria-labelledby="settingsTitle">
     <form method="dialog" class="sheet">
-      <h2 id="settingsTitle">Settings</h2>
+      <h2 id="settingsTitle" data-i18n="settingsTitle">Settings</h2>
 
       <label class="field">
-        <span>Voice language</span>
-        <select id="langSelect">
-          <option value="fil">Filipino</option>
-          <option value="en">English</option>
+        <span data-i18n="setLanguage">Language</span>
+        <select id="langSelect" aria-describedby="langHint">
+          <option value="fil" data-i18n="langFil">Filipino</option>
+          <option value="en" data-i18n="langEn">English</option>
         </select>
+        <small id="langHint" class="note" data-i18n="setLanguageHint">Everything on the screen and in the voice uses this language.</small>
       </label>
 
       <label class="field">
-        <span>Who speaks</span>
+        <span data-i18n="setVoice">Who speaks</span>
         <select id="voiceSelect">
-          <option value="app">App voice</option>
-          <option value="reader">My screen reader (TalkBack or VoiceOver)</option>
+          <option value="app" data-i18n="voiceApp">App voice</option>
+          <option value="reader" data-i18n="voiceReader">My screen reader (TalkBack or VoiceOver)</option>
         </select>
       </label>
 
       <label class="field">
-        <span>Appearance</span>
+        <span data-i18n="setSpeed">Speaking speed</span>
+        <select id="speedSelect">
+          <option value="0.8" data-i18n="speedSlow">Slow</option>
+          <option value="0.95" data-i18n="speedNormal">Normal</option>
+          <option value="1.2" data-i18n="speedFast">Fast</option>
+        </select>
+      </label>
+
+      <label class="field">
+        <span data-i18n="setTheme">Appearance</span>
         <select id="themeSelect">
-          <option value="auto">Match my device</option>
-          <option value="light">Light</option>
-          <option value="dark">Dark</option>
+          <option value="auto" data-i18n="themeAuto">Match my device</option>
+          <option value="light" data-i18n="themeLight">Light</option>
+          <option value="dark" data-i18n="themeDark">Dark</option>
         </select>
       </label>
 
       <label class="switch">
-        <span>Announce automatically when bills are steady</span>
+        <span data-i18n="setAuto">Announce automatically when bills are steady</span>
         <input type="checkbox" id="autoToggle" role="switch">
       </label>
       <label class="switch">
-        <span>Start automatically after a few seconds</span>
+        <span data-i18n="setAutoStart">Start automatically after a few seconds</span>
         <input type="checkbox" id="autoStartToggle" role="switch">
       </label>
       <label class="switch">
-        <span>Show boxes on the camera view</span>
+        <span data-i18n="setBoxes">Show boxes on the camera view</span>
         <input type="checkbox" id="boxToggle" role="switch">
       </label>
+      <label class="switch">
+        <span data-i18n="setAutoSpeak">Read object results aloud</span>
+        <input type="checkbox" id="autoSpeakToggle" role="switch">
+      </label>
 
-      <p class="note"><strong>Touch gestures</strong> (anywhere on the camera view): tap = scan, double tap = switch counting mode, hold = hear the gestures, swipe right = repeat, swipe left = undo last bill, swipe up = clear the total, swipe down = light.</p>
+      <p class="note" data-i18n-html="gestureNote"><strong>Touch gestures</strong> (anywhere on the camera view): tap = scan, double tap = switch counting mode, hold = hear the gestures, swipe right = repeat, swipe left = undo last bill, swipe up = clear the total, swipe down = light.</p>
 
       <div class="row">
-        <button id="exportBtn" type="button" class="btn btn-outline">Export log (CSV)</button>
-        <button id="clearBtn" type="button" class="btn btn-outline">Clear log</button>
+        <button id="exportBtn" type="button" class="btn btn-outline" data-i18n="exportLog">Export log (CSV)</button>
+        <button id="clearBtn" type="button" class="btn btn-outline" data-i18n="clearLog">Clear log</button>
       </div>
       <p id="logInfo" class="note"></p>
       <p id="offlineInfo" class="note"></p>
-      <p class="note">Ilanto <span id="ver"></span></p>
+      <p class="note" id="ver"></p>
 
-      <button class="btn btn-primary" value="close">Done</button>
+      <button class="btn btn-primary" value="close" data-i18n="done">Done</button>
     </form>
   </dialog>
 

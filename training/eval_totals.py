@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Total-amount accuracy for the PesoCount thesis.
+"""Total-amount accuracy for the Tuklasin thesis.
 
 Mirrors the app's rules: detections >= --conf count toward the total; if any detection sits between
 --min-conf and --conf the app would say "not sure, rescan" and announce nothing; class-agnostic NMS

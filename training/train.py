@@ -1,4 +1,4 @@
-"""Train a YOLO model on the banknote dataset and export it for the PesoCount app.
+"""Train a YOLO model on the banknote dataset and export it for the Tuklasin app.
 
 Run in Google Colab (GPU) with the Roboflow YOLOv8 export in the working folder:
     pip install ultralytics
@@ -31,4 +31,4 @@ print("mAP50:", metrics.box.map50, "mAP50-95:", metrics.box.map)
 # Fixed-size ONNX with raw output; the app does its own NMS.
 path = best.export(format="onnx", imgsz=IMGSZ, opset=12, simplify=True)
 print("Exported:", path)
-print("Copy it to pesocount/model/banknotes.onnx and bump CACHE_VERSION in sw.js")
+print("Copy it to tuklasin/model/banknotes.onnx and bump CACHE_VERSION in sw.js")

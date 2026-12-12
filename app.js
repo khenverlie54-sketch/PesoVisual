@@ -4,6 +4,8 @@ import { reconcileLabels, analyze, Tracker, LightMonitor, classifyLight, guidanc
 import * as ort from "./lib/ort.wasm.min.mjs";
 import { attachGestures, GESTURE } from "./gestures.js";
 import { unlockAudio, playClips, stopClips, resultClips, guidanceClips, tallyClips, preloadClips, hasClips } from "./audio.js";
+import { initLearn } from "./learn.js";
+import { t, applyLanguage } from "./i18n.js";
 
 // ---------- onnxruntime-web (served from ./lib so it works offline) ----------
 ort.env.wasm.wasmPaths = new URL("./lib/", import.meta.url).href;
@@ -16,14 +18,15 @@ ort.env.wasm.numThreads = !self.crossOriginIsolated ? 1 : threadsParam > 0 ? thr
 // ---------- DOM ----------
 const $ = (id) => document.getElementById(id);
 const el = {
-  start: $("start"), startBtn: $("startBtn"), app: $("app"), banner: $("banner"),
+  start: $("start"), startBtn: $("startBtn"), startLang: $("startLang"), app: $("app"), banner: $("banner"),
   stage: $("stage"), frame: $("frame"), video: $("video"), overlay: $("overlay"),
   total: $("total"), message: $("message"), meta: $("meta"), live: $("live"),
   tapZone: $("tapZone"), autoNote: $("autoNote"), autoStartToggle: $("autoStartToggle"), repeat: $("repeat"), torch: $("torch"), langBtn: $("langBtn"), helpBtn: $("helpBtn"), modeBtn: $("modeBtn"), undo: $("undo"), clear: $("clear"),
   settingsBtn: $("settingsBtn"), settings: $("settings"), langSelect: $("langSelect"),
-  voiceSelect: $("voiceSelect"), themeSelect: $("themeSelect"), autoToggle: $("autoToggle"), boxToggle: $("boxToggle"),
+  voiceSelect: $("voiceSelect"), speedSelect: $("speedSelect"), autoSpeakToggle: $("autoSpeakToggle"), themeSelect: $("themeSelect"), autoToggle: $("autoToggle"), boxToggle: $("boxToggle"),
   exportBtn: $("exportBtn"), clearBtn: $("clearBtn"), logInfo: $("logInfo"),
   offlineInfo: $("offlineInfo"), ver: $("ver"),
+  moneyView: $("moneyView"), learnView: $("learnView"), tabMoney: $("tabMoney"), tabLearn: $("tabLearn"),
 };
 
 // ---------- settings (localStorage can fail in private mode, so wrap it) ----------
@@ -38,6 +41,8 @@ const settings = {
   autostart: store.get("pc_autostart", true),   // count down on the start screen and start by itself
   boxes: store.get("pc_boxes", true),
   theme: store.get("pc_theme", "auto"), // "auto" | "light" | "dark"
+  speed: Number(store.get("pc_speed", 0.95)) || 0.95,   // how fast the phone voice talks
+  autoSpeak: store.get("pc_autospeak", true),            // read object results aloud on their own
   mode: store.get("pc_mode", "all"),    // "all" = every bill in view at once | "one" = one bill at a time with a running total
 };
 const tally = { total: 0, stack: [], backup: null };   // backup = what Clear removed, so a stray swipe can be undone   // running total in one-at-a-time mode (kept in memory only, so an old total never greets the user)
@@ -76,6 +81,8 @@ let stream = null;
 let videoTrack = null;
 let torchOn = false;
 let voices = [];
+let view = "money";        // which part of the app is showing: "money" (banknotes) or "learn" (object explorer)
+let learn = null;          // set by initLearn() near the end of this file
 
 // ---------- speech ----------
 function loadVoices() { voices = window.speechSynthesis ? speechSynthesis.getVoices() : []; }
@@ -84,8 +91,8 @@ if (window.speechSynthesis) {
   speechSynthesis.addEventListener("voiceschanged", loadVoices);
 }
 
-function pickVoice() {
-  const prefs = STRINGS[settings.lang].speechLang;
+function pickVoice(lang = settings.lang) {
+  const prefs = STRINGS[lang].speechLang;
   const match = (x, want) => x.lang.toLowerCase().replace("_", "-").startsWith(want);
   for (const p of prefs) {
     const want = p.toLowerCase();
@@ -98,7 +105,22 @@ function pickVoice() {
 
 let lastClips = null;   // the recorded-clip version of lastSpoken (or null)
 let sayId = 0;
-function say(text, clips = null) {
+// Is the app talking right now? (Objects shows a Stop button while it is.)
+let speaking = false;
+const speakWatchers = new Set();
+function setSpeaking(on) {
+  if (speaking === on) return;
+  speaking = on;
+  speakWatchers.forEach((fn) => { try { fn(on); } catch { /* ignore */ } });
+}
+function stopSpeech() {
+  sayId++;
+  clearTimeout(speakTimer);
+  stopClips();
+  try { window.speechSynthesis && speechSynthesis.cancel(); } catch { /* ignore */ }
+  setSpeaking(false);
+}
+function say(text, clips = null, lang = settings.lang) {
   lastSpoken = text;
   lastClips = clips;
   el.live.textContent = "";
@@ -113,14 +135,17 @@ function say(text, clips = null) {
     clearTimeout(speakTimer);
     try { window.speechSynthesis && speechSynthesis.cancel(); } catch { /* ignore */ }
     speechInfo = "recorded clips";
+    setSpeaking(true);
     playClips(clips, settings.lang).then((ok) => {
-      if (!ok && id === sayId) { speechInfo = "clips missing, using phone voice"; speakWithVoice(text, 0); }
+      if (!ok && id === sayId) { speechInfo = "clips missing, using phone voice"; speakWithVoice(text, 0, lang); }
+      else if (id === sayId) setSpeaking(false);
     });
     return;
   }
   stopClips();
-  speakWithVoice(text, 0);
+  speakWithVoice(text, 0, lang);
 }
+function hasPhoneVoice(lang = settings.lang) { return !!pickVoice(lang); }
 
 // Chrome on Android sometimes stops speaking after a few uses: an utterance is dropped when cancel() and speak()
 // happen at the same moment, when the utterance object is garbage collected, or when the engine is left paused.
@@ -128,7 +153,7 @@ function say(text, clips = null) {
 let currentUtterance = null;
 let speechInfo = "not used yet";   // shown in the ?debug=1 pill
 let speakTimer = null;
-function speakWithVoice(text, attempt) {
+function speakWithVoice(text, attempt, lang = settings.lang) {
   const synth = window.speechSynthesis;
   if (!synth) return;
   clearTimeout(speakTimer);
@@ -137,23 +162,24 @@ function speakWithVoice(text, attempt) {
   if (synth.paused) synth.resume();
   speakTimer = setTimeout(() => {
     const u = new SpeechSynthesisUtterance(text);
-    const v = pickVoice();
-    if (v) { u.voice = v; u.lang = v.lang; } else { u.lang = STRINGS[settings.lang].speechLang[0]; }
-    u.rate = 0.95;
+    const v = pickVoice(lang);
+    if (v) { u.voice = v; u.lang = v.lang; } else { u.lang = STRINGS[lang].speechLang[0]; }
+    u.rate = settings.speed;
     let started = false;
     speechInfo = `asked (${v ? v.name : "default voice"})`;
-    u.onstart = () => { started = true; speechInfo = `speaking (${v ? v.name : "default voice"})`; };
-    u.onend = () => { speechInfo = "finished"; };
+    u.onstart = () => { started = true; speechInfo = `speaking (${v ? v.name : "default voice"})`; setSpeaking(true); };
+    u.onend = () => { speechInfo = "finished"; if (currentUtterance === u) setSpeaking(false); };
     u.onerror = (e) => {
       speechInfo = `error: ${e.error}`;
-      if (e.error !== "canceled" && e.error !== "interrupted" && attempt < 1) speakWithVoice(text, attempt + 1);
+      if (currentUtterance === u && e.error !== "interrupted" && e.error !== "canceled") setSpeaking(false);
+      if (e.error !== "canceled" && e.error !== "interrupted" && attempt < 1) speakWithVoice(text, attempt + 1, lang);
     };
     currentUtterance = u;   // keep it alive until it finishes
     synth.speak(u);
     // Nothing started after a second: the engine is stuck. Reset it and say it again, once.
     setTimeout(() => {
       if (!started && currentUtterance === u) speechInfo = "engine did not start";
-      if (!started && currentUtterance === u && attempt < 1) { synth.cancel(); speakWithVoice(text, attempt + 1); }
+      if (!started && currentUtterance === u && attempt < 1) { synth.cancel(); speakWithVoice(text, attempt + 1, lang); }
     }, 2000);
   }, busy ? 120 : 0);
 }
@@ -256,7 +282,7 @@ function logEntry(entry) {
 }
 function updateLogInfo() {
   const n = store.get(LOG_KEY, []).length;
-  el.logInfo.textContent = `${n} announcement${n === 1 ? "" : "s"} logged on this device.`;
+  el.logInfo.textContent = t(settings.lang, "logInfo", { n });
 }
 function exportCsv() {
   const log = store.get(LOG_KEY, []);
@@ -265,7 +291,7 @@ function exportCsv() {
   const csv = [head.join(","), ...rows.map((r) => r.join(","))].join("\n");
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-  a.download = `pesocount-log-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.download = `tuklasin-log-${new Date().toISOString().slice(0, 10)}.csv`;
   document.body.appendChild(a); a.click(); a.remove();
 }
 
@@ -321,8 +347,11 @@ function applyMode() {
   el.clear.hidden = !one;
   el.modeBtn.textContent = one ? "1×1" : "ALL";
   el.modeBtn.setAttribute("aria-pressed", String(one));
-  el.modeBtn.setAttribute("aria-label", one ? "Counting one bill at a time. Tap to count all bills at once." : "Counting all bills at once. Tap to count one bill at a time.");
+  updateModeLabel();
   tracker = new Tracker(trackerConfig());
+}
+function updateModeLabel() {
+  el.modeBtn.setAttribute("aria-label", t(settings.lang, settings.mode === "one" ? "modeOneAria" : "modeAllAria"));
 }
 function toggleMode() {
   settings.mode = settings.mode === "one" ? "all" : "one";
@@ -396,7 +425,7 @@ function demoDetect(w, h) {
 async function loop() {
   if (!running) return;
   try {
-    if (!document.hidden && !scanHold && !scanBusy) {
+    if (!document.hidden && view === "money" && !scanHold && !scanBusy) {
       const hasVideo = el.video.videoWidth > 0;
       const w = hasVideo ? el.video.videoWidth : 640;
       const h = hasVideo ? el.video.videoHeight : 480;
@@ -409,7 +438,7 @@ async function loop() {
           modelChecked = true;
           if (nc !== labels.length) {
             // model and labels.json come from different training runs: any total would be wrong, so stop
-            const msg = `Model has ${nc} classes but model/labels.json lists ${labels.length}. Use the labels.json that came with this model, then clear site data and reload.`;
+            const msg = t(settings.lang, "modelMismatch", { nc, n: labels.length });
             running = false;
             el.banner.hidden = false;
             el.banner.textContent = msg;
@@ -425,7 +454,7 @@ async function loop() {
         else if (sceneStart === null) sceneStart = now;
 
         if (performance.now() >= frozenUntil) drawOverlay(result, w, h);   // a scan's frozen picture stays on screen
-        el.meta.textContent = `${result.accepted.length} bill${result.accepted.length === 1 ? "" : "s"}${result.partial ? ` (+${result.partial} cut off)` : ""}, ${Math.round(ms)} ms` + (DEBUG && ls ? `, light ${Math.round(ls.mean)}` + (infMs !== undefined ? `, prep ${Math.round(preMs)} run ${Math.round(infMs)}, threads ${ort.env.wasm.numThreads}` : "") + (labelsFromModel ? ", labels fixed from model" : "") : "") + (DEBUG ? "\n" + debugLine(result, w, h) : "");
+        el.meta.textContent = `${t(settings.lang, result.accepted.length === 1 ? "billCount" : "billCountPlural", { n: result.accepted.length })}${result.partial ? ` (${t(settings.lang, "cutCount", { n: result.partial })})` : ""}, ${Math.round(ms)} ms` + (DEBUG && ls ? `, light ${Math.round(ls.mean)}` + (infMs !== undefined ? `, prep ${Math.round(preMs)} run ${Math.round(infMs)}, threads ${ort.env.wasm.numThreads}` : "") + (labelsFromModel ? ", labels fixed from model" : "") : "") + (DEBUG ? "\n" + debugLine(result, w, h) : "");
 
         if (settings.auto) {
           const ev = tracker.update(result, now);
@@ -437,7 +466,7 @@ async function loop() {
     }
   } catch (err) {
     console.error(err);
-    el.meta.textContent = "Detection error: " + err.message;
+    el.meta.textContent = t(settings.lang, "detectError", { m: err.message });
   }
   setTimeout(loop, CONFIG.loopDelayMs);
 }
@@ -474,7 +503,7 @@ async function checkOffline() {
     const needed = [CONFIG.modelPath, "lib/ort-wasm-simd-threaded.wasm", "lib/ort.wasm.min.mjs", "app.js"];
     let ok = true;
     for (const n of needed) { if (!(await caches.match(n))) ok = false; }
-    el.offlineInfo.textContent = ok ? "Offline ready: app and model are saved on this device." : "Offline files are still saving. Keep this page open once while online.";
+    el.offlineInfo.textContent = t(settings.lang, ok ? "offlineReady" : "offlineSaving");
   } catch { el.offlineInfo.textContent = ""; }
 }
 
@@ -487,25 +516,25 @@ function announceReady() {
   const full = n < CONFIG.guideLaunches;
   const text = full ? `${S.welcome} ${S.help}` : S.welcome;
   setMessage(full ? S.help : S.welcome);
-  say(text, full ? ["ready", "help"] : ["ready"]);
+  say(text, full ? ["help"] : null);   // "ready" is not played from a recording: the old one says the previous app name
 }
 document.addEventListener("pointerdown", () => {
   if (!soundLocked) return;
   soundLocked = false;
   unlockedAt = performance.now();
   unlockAudio();
-  setTimeout(() => { if (running) announceReady(); }, 150);
+  setTimeout(() => { if (running && view === "money") announceReady(); }, 150);
 }, true);
 
 async function start() {
   el.start.hidden = true;
   el.app.hidden = false;
   // Speak inside the tap so iOS allows later speech. "Ready" is spoken once the model and camera are up.
-  say(STRINGS[settings.lang].starting, ["app-starting"]);
+  say(STRINGS[settings.lang].starting);   // no recorded clip: the old recording says the previous app name
   setTotal(null);
   setMessage(STRINGS[settings.lang].starting);
 
-  try { await loadLabels(); } catch (e) { setMessage("Could not load model/labels.json"); return; }
+  try { await loadLabels(); } catch (e) { setMessage(t(settings.lang, "labelsMissing")); return; }
 
   try { await openCamera(); }
   catch (e) {
@@ -527,13 +556,14 @@ async function start() {
   }
   if (demo) {
     el.banner.hidden = false;
+    el.banner.dataset.kind = "demo";
     el.banner.textContent = STRINGS[settings.lang].noModel;
   }
 
   if (!window.speechSynthesis && !demo) {
     // In-app browsers (Messenger, Facebook, Instagram...) have no phone voice and run slower. Recorded clips still play, but the person helping should know.
     el.banner.hidden = false;
-    el.banner.textContent = "This browser cannot speak and runs slowly. Open this page in Chrome (menu, then Open in browser).";
+    el.banner.textContent = t(settings.lang, "noSpeechBanner");
   }
 
   running = true;
@@ -564,9 +594,10 @@ function beginStart(auto) {
 }
 function scheduleAutoStart() {
   let left = CONFIG.autoStartSeconds;
-  el.autoNote.textContent = `Starting in ${left} seconds. Tap anywhere to start now.`;
+  el.autoNote.textContent = t(settings.lang, "autoNote", { n: left });
   autoTimer = setInterval(() => {
     left--;
+    if (left > 0) el.autoNote.textContent = t(settings.lang, "autoNote", { n: left });
     if (left <= 0) { clearInterval(autoTimer); beginStart(true); }
   }, 1000);
 }
@@ -618,7 +649,7 @@ async function runScan(snap, t) {
     }
   } catch (err) {
     console.error(err);
-    el.meta.textContent = "Scan error: " + err.message;
+    el.meta.textContent = t(settings.lang, "scanError", { m: err.message });
   } finally {
     scanBusy = false;
   }
@@ -658,7 +689,7 @@ el.tapZone.addEventListener("pointerdown", () => {
   if (c) pending = { canvas: c, at: performance.now() };
   endFreeze();   // a new touch brings the live view back
 }, true);
-el.helpBtn.addEventListener("click", sayHelp);
+el.helpBtn.addEventListener("click", () => { if (view === "learn" && learn) { vibrate(40); learn.help(); } else sayHelp(); });
 if (DEBUG) el.meta.addEventListener("click", () => say(STRINGS[settings.lang].total(150)));   // debug: tap the pill to test the voice
 el.repeat.addEventListener("click", () => {
   if (lastSpoken) say(lastSpoken, lastClips); else announce("nothingRepeat", "nothing-repeat");
@@ -672,28 +703,48 @@ el.torch.addEventListener("click", async () => {
   } catch { torchOn = false; announce("noTorch", "no-torch"); }
 });
 
-function refreshLangBtn() { el.langBtn.textContent = settings.lang === "en" ? "EN" : "FIL"; }
-el.langBtn.addEventListener("click", () => {
+// One language for the whole app: words on the screen, the voice, and the Objects screen all follow settings.lang.
+function refreshLangBtn() {
+  const L = settings.lang;
+  el.langBtn.textContent = el.startLang.textContent = L === "en" ? "EN" : "FIL";
+  el.langBtn.setAttribute("aria-label", t(L, "langAria"));
+  el.startLang.setAttribute("aria-label", t(L, "langAria"));
+  applyLanguage(L);
+  updateModeLabel();           // the counting-mode label depends on the language
+  updateLogInfo();
+  if (!el.settings.open) el.ver.textContent = t(L, "versionLabel", { v: "v" + CONFIG.appVersion });
+  if (el.offlineInfo.textContent) checkOffline();
+  if (el.banner.dataset.kind === "demo") el.banner.textContent = STRINGS[L].noModel;
+  if (learn) learn.refreshLang();
+}
+function toggleLang(speak = true) {
   settings.lang = settings.lang === "en" ? "fil" : "en";
   store.set("pc_lang", settings.lang);
   refreshLangBtn();
   el.langSelect.value = settings.lang;
-  announce("langSet", "lang-set");
-});
+  if (speak) announce("langSet", "lang-set");
+}
+el.langBtn.addEventListener("click", () => toggleLang());
+// The language can also be chosen on the start screen, before anything is spoken
+el.startLang.addEventListener("click", (e) => { e.stopPropagation(); toggleLang(false); });
 
 el.settingsBtn.addEventListener("click", () => {
   el.langSelect.value = settings.lang;
   el.voiceSelect.value = settings.voice;
+  el.speedSelect.value = String(settings.speed);
+  el.autoSpeakToggle.checked = settings.autoSpeak;
   el.themeSelect.value = settings.theme;
   el.autoToggle.checked = settings.auto;
   el.autoStartToggle.checked = settings.autostart;
   el.boxToggle.checked = settings.boxes;
-  el.ver.textContent = "v" + CONFIG.appVersion;
+  el.ver.textContent = t(settings.lang, "versionLabel", { v: "v" + CONFIG.appVersion });
   updateLogInfo();
   checkOffline();
   el.settings.showModal();
 });
 el.langSelect.addEventListener("change", () => { settings.lang = el.langSelect.value; store.set("pc_lang", settings.lang); refreshLangBtn(); announce("langSet", "lang-set"); });
+el.speedSelect.addEventListener("change", () => { settings.speed = Number(el.speedSelect.value) || 0.95; store.set("pc_speed", settings.speed); });
+el.autoSpeakToggle.addEventListener("change", () => { settings.autoSpeak = el.autoSpeakToggle.checked; store.set("pc_autospeak", settings.autoSpeak); });
 el.voiceSelect.addEventListener("change", () => { settings.voice = el.voiceSelect.value; store.set("pc_voice", settings.voice); applyVoiceMode(); });
 el.themeSelect.addEventListener("change", () => { settings.theme = el.themeSelect.value; store.set("pc_theme", settings.theme); applyTheme(); });
 el.autoStartToggle.addEventListener("change", () => { settings.autostart = el.autoStartToggle.checked; store.set("pc_autostart", settings.autostart); });
@@ -707,6 +758,45 @@ window.addEventListener("resize", layoutFrame);
 if ("ResizeObserver" in window) new ResizeObserver(layoutFrame).observe(el.stage); // keeps the camera sized when the layout changes
 window.addEventListener("orientationchange", () => setTimeout(layoutFrame, 300));
 window.addEventListener("beforeunload", () => { if (stream) stream.getTracks().forEach((t) => t.stop()); });
+
+
+// ---------- main navigation: Money | Learn ----------
+// Only one part uses the camera at a time. The Money detection loop pauses while Learn is showing (see loop()).
+function setView(next) {
+  if (next === view) return;
+  view = next;
+  const money = view === "money";
+  el.app.dataset.view = view;
+  el.moneyView.hidden = !money;
+  el.learnView.hidden = money;
+  el.modeBtn.hidden = !money;   // 1x1 / ALL counting only means something for bills
+  el.tabMoney.setAttribute("aria-current", money ? "page" : "false");
+  el.tabLearn.setAttribute("aria-current", money ? "false" : "page");
+  stopClips();
+  try { window.speechSynthesis && speechSynthesis.cancel(); } catch { /* ignore */ }
+  cancelScan();
+  endFreeze();
+  if (money) {
+    learn.leave();
+    layoutFrame();      // the camera box had no size while hidden
+    tracker.reset();    // don't announce an old scene the moment we come back
+  } else {
+    learn.enter();
+  }
+}
+el.tabMoney.addEventListener("click", () => setView("money"));
+el.tabLearn.addEventListener("click", () => setView("learn"));
+learn = initLearn({
+  getStream: () => stream,
+  getLang: () => settings.lang,
+  say: (text, lang) => say(text, null, lang || settings.lang),
+  stop: stopSpeech,
+  onSpeaking: (fn) => { speakWatchers.add(fn); fn(speaking); },
+  hasVoice: hasPhoneVoice,
+  autoSpeak: () => settings.autoSpeak,
+  vibrate,
+  store,
+});
 
 refreshLangBtn();
 applyTheme();

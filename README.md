@@ -1,13 +1,13 @@
-# Ilanto
+# Tuklasin
 
 Offline Progressive Web App that detects **multiple Philippine banknotes** in one camera view, speaks each denomination and the **total amount** (English or Filipino), and gives **spoken framing guidance** ("move the phone farther away", "spread the bills apart"). Built for the thesis *Multiple Banknote Detection and Total Amount Recognition for Visually Impaired Filipinos*.
 
-Everything runs in the browser. No server-side processing, no images uploaded or stored.
+Money mode runs entirely in the browser: no server-side processing, no images uploaded or stored. (Learn mode sends the photo you choose to the helper server; see below.)
 
 ## Try it right now (no model needed)
 
 ```bash
-cd pesocount
+cd tuklasin
 python3 -m http.server 8080
 ```
 
@@ -15,17 +15,31 @@ Open `http://localhost:8080/?demo=1` in Chrome, tap **Start**. Demo mode simulat
 
 `localhost` counts as a secure context, so the camera works. On a real phone you need HTTPS (see Hosting).
 
+## Objects mode (Learn)
+
+The second tab, **Objects** (**Mga Bagay** in Filipino), lets children point the camera at everyday objects and hear what they are: shape, color, material and use. The **Mystery** tab works out an unknown object from a photo. It needs the small helper server in `server/`, which keeps the AI keys private and tries several AI providers in turn, so one rate limit does not stop the app. See [LEARN.md](LEARN.md).
+
+Money counting runs fully on the phone and works offline. Only Objects needs the internet; offline it says so, in words and out loud.
+
+## One language everywhere
+
+The language setting (the **EN / FIL** button, also on the start screen, or Settings) changes every word on the screen, every spoken message and the answers from the AI helper. All screen words are in `i18n.js` (and the spoken money messages in `logic.js`). `npm test` fails if one language is missing a word the other has.
+
+## Recorded voice clips
+
+Money messages use the recorded clips in `audio/fil/` and `audio/en/`; anything without a clip is read by the phone's own voice. The old recordings of the welcome messages say the previous app name, so the app no longer plays `app-starting` and `ready`; record "Welcome to Tuklasin..." versions and re-enable them in `app.js` (search for "previous app name"). English is also missing `cutnote-short`, `dir-up`, `dir-down`, `and`, `mode-one`, `mode-all`, `tally-cleared`, `tally-undone` and `tally-restored`; the phone voice covers them until recorded.
+
 ## Add your trained model
 
 1. Train a YOLOv8n / YOLO11n detector, one class per denomination. See `training/README.md`.
 2. Export to ONNX and copy it to `model/banknotes.onnx`.
 3. Make the class order in `model/labels.json` match your training `data.yaml`.
 4. If you trained with a different image size, change `inputSize` in `config.js`.
-5. Bump `CACHE_VERSION` in `sw.js` (for example `pesocount-v2`) so phones download the new model.
+5. Bump `CACHE_VERSION` in `sw.js` (for example `tuklasin-v2`) so phones download the new model.
 
 ## Hosting (HTTPS required for the camera on phones)
 
-Any static host works: GitHub Pages, Netlify, Cloudflare Pages, Vercel. Upload the whole `pesocount` folder as is. There is no build step.
+Any static host works: GitHub Pages, Netlify, Cloudflare Pages, Vercel. Upload the whole `tuklasin` folder as is. There is no build step.
 
 Then, on the phone: open the link in Chrome while online, wait a few seconds, then open **Settings**. It should say *"Offline ready: app and model are saved on this device."* After that it works in airplane mode. Use Chrome's menu, **Add to Home screen**, to install it.
 
@@ -35,6 +49,8 @@ Then, on the phone: open the link in Chrome while online, wait a few seconds, th
 |---|---|
 | `index.html`, `styles.css` | Interface: one big Scan button, large text, high contrast |
 | `app.js` | Camera, detection loop, speech, settings, evaluation log |
+| `i18n.js` | Every screen word in English and Filipino, and the function that applies the chosen language |
+| `learn.js` | The Objects screens (camera, mystery, history) |
 | `detect.js` | YOLO preprocessing, output decoding, non-max suppression (ONNX Runtime Web) |
 | `logic.js` | Framing states, stability rule, spoken messages (English and Filipino) |
 | `config.js` | Thresholds and speed settings. Tune here, not in the logic |
@@ -42,7 +58,7 @@ Then, on the phone: open the link in Chrome while online, wait a few seconds, th
 | `lib/` | ONNX Runtime Web files, bundled so it works offline |
 | `model/` | `labels.json` and your `banknotes.onnx` |
 | `training/` | Training guide, `train.py` / `train_local.py` (train and export on your own computer), notebooks for Colab and Kaggle, `eval_totals.py` (total-amount accuracy) |
-| `tests/test.mjs` | `npm test` or `node tests/test.mjs` |
+| `tests/` | `npm test` (money logic, language parity, Objects helpers); `python3 tests/server_test.py` (AI provider fallback) |
 
 ## How it decides what to say
 
@@ -68,7 +84,7 @@ A wrong total is worse than no total, so uncertain detections (below `confThresh
 
 ## What was tested
 
-- 23 unit tests for decoding, NMS, framing states, the stability rule, and English/Filipino text.
+- 86 unit tests for decoding, NMS, framing states, the stability rule, and English/Filipino text.
 - A headless-Chrome run with a stand-in ONNX model: model loads, detections drawn, spoken text correct, works **offline** after the first load through the service worker, Filipino mode, and demo fallback.
 - **Not tested here:** accuracy on real banknotes (that needs your trained model), real phones, TalkBack, and iOS. Test those on your own devices.
 

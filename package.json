@@ -1,11 +1,12 @@
 {
-  "name": "pesocount",
+  "name": "tuklasin",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Offline PWA for multiple Philippine banknote detection and total amount announcement.",
+  "description": "Tuklasin: peso bill counter and object identifier with English and Filipino voice.",
   "scripts": {
     "start": "python3 -m http.server 8080",
-    "test": "node tests/test.mjs"
+    "test": "node tests/test.mjs && node tests/learn.test.mjs && node tests/i18n.test.mjs",
+    "learn": "python3 server/main.py"
   }
 }
