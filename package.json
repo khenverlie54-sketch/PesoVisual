@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Tuklasin: peso bill counter and object identifier with English and Filipino voice.",
+  "description": "Installable web app for Philippine banknote detection, plus a Learn mode that identifies everyday objects.",
   "scripts": {
     "start": "python3 -m http.server 8080",
     "test": "node tests/test.mjs && node tests/learn.test.mjs && node tests/i18n.test.mjs",

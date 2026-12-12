@@ -1,10 +1,11 @@
-// Objects (Learn) mode: a kid-friendly object explorer.
+// Learn mode: a kid-friendly object explorer.
 //  Camera   - point at an object, press Identify: name, shape, color, material, what it is used for.
 //  Mystery  - add a photo of something you don't know; get best guesses, clues and a quick look-up.
 //  History  - everything identified is saved on this device.
 // The photo goes to our own helper server (server/main.py), which asks Groq. The API key never reaches the browser.
 import { CONFIG } from "./config.js";
-import { TEXT, t as tr, errorText } from "./i18n.js";
+import { STR, tr, applyI18n } from "./i18n.js";
+import { post, apiBase, drawScaled, makeCamera, ApiFail } from "./shared.js";
 
 const HISTORY_KEY = "pc_learn_history";
 
@@ -43,47 +44,32 @@ export function initLearn(api) {
     note2: $("mysNote"), mysGo: $("mysGo"), mysStatus: $("mysStatus"), mysResult: $("mysResult"),
     histList: $("histList"), histEmpty: $("histEmpty"), histClear: $("histClear"),
     detail: $("learnDetail"), detailBody: $("detailBody"), detailClose: $("detailClose"),
-    voiceNote: $("learnVoiceNote"),
   };
 
   const lang = () => (api.getLang() === "fil" ? "fil" : "en");
-  const T = () => TEXT[lang()];
-  const tt = (key, vars) => tr(lang(), key, vars);
-  const base = () => (CONFIG.apiBase || "").replace(/\/$/, "");
+  const T = () => ({ ...STR.en, ...STR[lang()] });   // English fills any word missing in Filipino
+  const base = apiBase;
 
   let active = false;
   let busy = false;
   let ownStream = null;
   let mysImage = "";          // resized data URL of the photo in the Mystery tab
   let healthChecked = false;
-  const shown = { cam: null, mys: null };   // what each result area is showing, so it can be redrawn when the language changes
-  const listenButtons = new Set();          // every Listen button on screen: they turn into Stop while the app talks
-  let speaking = false;
+  let shownLang = "";         // language of the answers currently on screen
 
-  // ----- labels (the fixed words on the page are set by applyLanguage in app.js; this redraws what we built ourselves) -----
+  // ----- labels -----
   function refreshLang() {
+    applyI18n(ui.view, lang());
+    // An answer is written in the language it was asked in. After a language switch, clear it (it stays in History) so no screen mixes two languages.
+    if (shownLang && shownLang !== lang()) {
+      ui.result.replaceChildren(); ui.mysResult.replaceChildren();
+      ui.status.textContent = ""; ui.mysStatus.textContent = "";
+      if (ui.detail.open) ui.detail.close();
+    }
+    shownLang = lang();
     renderHistory();
-    for (const [kind, el] of [["cam", ui.result], ["mys", ui.mysResult]]) {
-      const sh = shown[kind];
-      if (sh) el.replaceChildren(buildCard(sh.data, sh.opts));
-    }
-    updateVoiceNote();
-    if (!ui.detail.open) return;
-    if (openEntry) ui.detailBody.replaceChildren(buildCard(openEntry.data, { kind: openEntry.kind, thumb: openEntry.thumb, lookup: openEntry.lookup, lang: openEntry.lang }));
+    if (ui.detail) applyI18n(ui.detail, lang());
   }
-  function updateVoiceNote() {
-    const missing = active && !api.hasVoice(lang());
-    ui.voiceNote.hidden = !missing;
-    if (missing) ui.voiceNote.textContent = tt("noVoice");
-  }
-  function setListenLabels() {
-    for (const b of listenButtons) {
-      if (!b.isConnected) { listenButtons.delete(b); continue; }
-      b.textContent = speaking ? tt("stop") : tt("listen");
-      b.setAttribute("aria-label", speaking ? tt("stopAria") : tt("listen"));
-    }
-  }
-  if (api.onSpeaking) api.onSpeaking((on) => { speaking = on; setListenLabels(); });
 
   // ----- sub tabs -----
   function showPane(name) {
@@ -104,33 +90,13 @@ export function initLearn(api) {
   });
 
   // ----- camera (shares the Money camera when it is already open) -----
+  const cam = makeCamera(api, ui.video);
   async function attachCamera() {
-    const t = T();
-    ui.status.textContent = t.cameraWait;
-    let s = api.getStream();
-    for (let i = 0; i < 20 && !s && active; i++) {   // the Money camera may still be starting: wait up to ~6 seconds
-      await new Promise((r) => setTimeout(r, 300));
-      s = api.getStream();
-    }
-    if (!active) return;
-    if (!s) {
-      try {
-        ownStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
-        s = ownStream;
-      } catch {
-        ui.status.textContent = t.cameraFail;
-        return;
-      }
-    }
-    ui.video.srcObject = s;
-    try { await ui.video.play(); } catch { /* autoplay can be blocked; the picture still shows once it plays */ }
-    ui.status.textContent = "";
+    ui.status.textContent = T().cameraWait;
+    const ok = await cam.attach(() => active, () => { ui.status.textContent = ""; });
+    if (!ok && active) ui.status.textContent = T().cameraFail;
   }
-  function detachCamera() {
-    try { ui.video.pause(); } catch { /* ignore */ }
-    ui.video.srcObject = null;
-    if (ownStream) { ownStream.getTracks().forEach((tr) => tr.stop()); ownStream = null; }
-  }
+  const detachCamera = () => cam.detach();
 
   async function checkHealth() {
     if (healthChecked) return;
@@ -138,11 +104,11 @@ export function initLearn(api) {
       const res = await fetch(base() + "/api/health", { cache: "no-store" });
       const d = await res.json();
       healthChecked = true;
-      ui.note.hidden = (d.configured ?? d.groq_configured) !== false;
-      if (!ui.note.hidden) ui.note.textContent = tt("noKey");
+      ui.note.hidden = d.groq_configured !== false;
+      if (!ui.note.hidden) ui.note.textContent = T().err_no_key;
     } catch {
       ui.note.hidden = false;
-      ui.note.textContent = navigator.onLine === false ? tt("offline") : tt("serverDown");
+      ui.note.textContent = T().err_network;
     }
   }
 
@@ -151,25 +117,13 @@ export function initLearn(api) {
     refreshLang();
     attachCamera();
     checkHealth();
-    updateVoiceNote();
-    setTimeout(updateVoiceNote, 800);   // phone voices can finish loading a moment after the page opens
   }
   function leave() {
     active = false;
     detachCamera();
-    if (api.stop) api.stop();
-    ui.voiceNote.hidden = true;
   }
 
   // ----- images -----
-  function drawScaled(source, sw, sh, max, quality) {
-    const s = Math.min(1, max / Math.max(sw, sh));
-    const c = document.createElement("canvas");
-    c.width = Math.max(1, Math.round(sw * s));
-    c.height = Math.max(1, Math.round(sh * s));
-    c.getContext("2d").drawImage(source, 0, 0, c.width, c.height);
-    return c.toDataURL("image/jpeg", quality);
-  }
   function loadImage(src) {
     return new Promise((resolve, reject) => {
       const img = new Image();
@@ -189,25 +143,10 @@ export function initLearn(api) {
     } finally { URL.revokeObjectURL(url); }
   }
 
-  // ----- talking to the helper server -----
-  async function post(path, body) {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 60000);
-    try {
-      const res = await fetch(base() + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: ctrl.signal });
-      let data = null;
-      try { data = await res.json(); } catch { /* not JSON */ }
-      if (!res.ok) throw new Error(data && data.code ? errorText(lang(), data.code, data.retry_after) : tt("serverDown"));
-      return data;
-    } catch (e) {
-      if (e.name === "AbortError") throw new Error(tt("tooLong"));
-      if (e instanceof TypeError) throw new Error(navigator.onLine === false ? tt("offline") : tt("serverDown"));   // network failure
-      throw e;
-    } finally { clearTimeout(timer); }
-  }
+  // ----- talking to the helper server (see shared.js) -----
   async function lookup(q) {
     try {
-      const res = await fetch(base() + "/api/lookup?q=" + encodeURIComponent(q) + "&lang=" + lang(), { cache: "no-store" });
+      const res = await fetch(base() + "/api/lookup?lang=" + lang() + "&q=" + encodeURIComponent(q), { cache: "no-store" });
       return res.ok ? await res.json() : { found: false };
     } catch { return { found: false }; }
   }
@@ -233,22 +172,18 @@ export function initLearn(api) {
       const txt = h("span", "hist-text");
       txt.append(h("strong", null, e.name || "?"));
       const when = new Date(e.time).toLocaleDateString(lang() === "fil" ? "fil-PH" : "en-PH", { month: "short", day: "numeric" });
-      const other = e.lang && e.lang !== lang() ? ` · ${tt("savedIn", { l: tt(e.lang === "fil" ? "langFil" : "langEn") })}` : "";
-      txt.append(h("span", "note", `${e.kind === "mystery" ? t.badgeMystery : t.badgeCamera} · ${when}${other}`));
+      txt.append(h("span", "note", `${e.kind === "mystery" ? t.badgeMystery : e.kind === "game" ? t.badgeGame : t.badgeCamera} · ${when}`));
       b.append(txt);
       b.addEventListener("click", () => openDetail(e));
       li.append(b);
       return li;
     }));
   }
-  let openEntry = null;
   function openDetail(e) {
-    openEntry = e;
-    ui.detailBody.replaceChildren(buildCard(e.data, { kind: e.kind, thumb: e.thumb, lookup: e.lookup, lang: e.lang }));
+    ui.detailBody.replaceChildren(buildCard(e.data, { kind: e.kind, thumb: e.thumb, lookup: e.lookup }));
     ui.detail.showModal();
   }
   ui.detailClose.addEventListener("click", () => ui.detail.close());
-  ui.detail.addEventListener("close", () => { openEntry = null; if (api.stop) api.stop(); });
   ui.histClear.addEventListener("click", () => {
     if (confirm(T().histClearAsk)) { api.store.set(HISTORY_KEY, []); renderHistory(); }
   });
@@ -357,11 +292,14 @@ export function initLearn(api) {
 
     const actions = h("div", "row");
     if (data.speech) {
-      const lis = h("button", "btn btn-tonal", speaking ? t.stop : t.listen);
+      const lis = h("button", "btn btn-tonal", t.listen);
       lis.type = "button";
-      lis.addEventListener("click", () => { if (speaking) api.stop(); else api.say(data.speech, opts.lang || lang()); });   // read in the language the text was written in
-      listenButtons.add(lis);
+      lis.addEventListener("click", () => api.say(data.speech));
       actions.append(lis);
+      const stp = h("button", "btn btn-outline", t.stop);
+      stp.type = "button";
+      stp.addEventListener("click", () => api.stop());
+      actions.append(stp);
     }
     if (opts.onInvestigate && (data.confidence < 0.5)) {
       const inv = h("button", "btn btn-outline", t.investigate);
@@ -374,7 +312,7 @@ export function initLearn(api) {
   }
   function fillLookup(box, r) {
     const t = T();
-    box.replaceChildren(h("div", "tile-k", r.lang === "en" && lang() === "fil" ? t.wikiEn : t.wiki), h("p", "lp", r.extract));
+    box.replaceChildren(h("div", "tile-k", lang() === "fil" && r.lang === "en" ? t.wikiEnglish : t.wiki), h("p", "lp", r.extract));
     if (r.url && /^https:\/\/[a-z.]*wikipedia\.org\//.test(r.url)) {
       const a = h("a", "btn btn-outline btn-sm", t.readMore);
       a.href = r.url; a.target = "_blank"; a.rel = "noopener noreferrer";
@@ -391,36 +329,28 @@ export function initLearn(api) {
     ui.pick.disabled = ui.snap.disabled = on;
   }
   function showError(statusEl, e) {
-    statusEl.textContent = e && e.message ? e.message : T().serverDown;
+    statusEl.textContent = e instanceof ApiFail ? e.message : T().err_generic;
   }
 
-  async function run({ endpoint, image, note, kind, pane, statusEl, resultEl, onInvestigate }) {
+  async function run({ endpoint, image, note, kind, statusEl, resultEl, onInvestigate }) {
     const t = T();
+    statusEl.textContent = "";
     resultEl.replaceChildren();
-    shown[pane] = null;
-    if (navigator.onLine === false) {   // no point sending anything: say so, in words and out loud
-      statusEl.textContent = t.offline;
-      api.say(t.offline);
-      return;
-    }
-    statusEl.textContent = t.identifying;
-    api.say(t.identifying);   // someone who cannot see the screen hears that the app is working
     setBusy(true);
     api.vibrate(30);
     try {
-      const data = await post(endpoint, { image, lang: lang(), note: note || "" });
+      if (!(await api.consent())) { statusEl.textContent = T().consentDeclined; return null; }
+      statusEl.textContent = t.identifying;
+      const data = await post(endpoint, { image, lang: lang(), note: note || "" }, lang());
       statusEl.textContent = "";
       let id = null;
       let saved = false;
-      const entry = { id: Date.now().toString(36), time: new Date().toISOString(), kind, lang: lang(), name: data.name, emoji: data.emoji, data, thumb: "" };
+      const entry = { id: Date.now().toString(36), time: new Date().toISOString(), kind, name: data.name, emoji: data.emoji, data, thumb: "" };
       const onLookup = (r) => {   // the Wikipedia summary can arrive before or after the entry is saved
         entry.lookup = r;
-        if (shown[pane]) shown[pane].opts.lookup = r;
         if (saved) api.store.set(HISTORY_KEY, loadHistory().map((e) => (e.id === entry.id ? { ...e, lookup: r } : e)));
       };
-      const opts = { kind, lang: lang(), onInvestigate, onLookup: data.search_query ? onLookup : null };
-      shown[pane] = { data, opts };
-      resultEl.replaceChildren(buildCard(data, opts));
+      resultEl.replaceChildren(buildCard(data, { kind, onInvestigate, onLookup: data.search_query ? onLookup : null }));
       resultEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
       if (data.found) {
         entry.thumb = await thumbOf(image);
@@ -428,13 +358,12 @@ export function initLearn(api) {
         saved = true;
         api.vibrate(60);
       }
-      // Read the answer aloud: the helper wrote it in the chosen language, so the phone voice for that language reads it.
-      if (api.autoSpeak()) api.say(data.found && data.speech ? data.speech : t.notFound);
-      else api.stop();
+      if (data.speech && data.found) api.say(data.speech);
+      else api.say(t.notFound);
       return id;
     } catch (e) {
       showError(statusEl, e);
-      api.say(statusEl.textContent);   // errors are always spoken, even when automatic reading is off
+      api.say(statusEl.textContent);
     } finally { setBusy(false); }
   }
 
@@ -448,7 +377,7 @@ export function initLearn(api) {
     ui.shot.hidden = false;   // freeze the picture while we think
     try {
       await run({
-        endpoint: "/api/identify", image, kind: "camera", pane: "cam", statusEl: ui.status, resultEl: ui.result,
+        endpoint: "/api/identify", image, kind: "camera", statusEl: ui.status, resultEl: ui.result,
         onInvestigate: () => investigate(image),
       });
     } finally { ui.shot.hidden = true; }
@@ -459,7 +388,7 @@ export function initLearn(api) {
     ui.shot.src = image;
     ui.shot.hidden = false;
     try {
-      await run({ endpoint: "/api/explore", image, kind: "mystery", pane: "cam", statusEl: ui.status, resultEl: ui.result });
+      await run({ endpoint: "/api/explore", image, kind: "mystery", statusEl: ui.status, resultEl: ui.result });
     } finally { ui.shot.hidden = true; }
   }
   ui.go.addEventListener("click", identify);
@@ -480,7 +409,7 @@ export function initLearn(api) {
       mysImage = "";
       ui.preview.hidden = true;
       ui.mysGo.disabled = true;
-      ui.mysStatus.textContent = T().photoFail;
+      ui.mysStatus.textContent = T().err_bad_photo;
     }
   }
   ui.pick.addEventListener("click", () => ui.file.click());
@@ -489,10 +418,10 @@ export function initLearn(api) {
   ui.cam.addEventListener("change", () => onFile(ui.cam));
   ui.mysGo.addEventListener("click", () => {
     if (busy || !mysImage) return;
-    run({ endpoint: "/api/explore", image: mysImage, note: ui.note2.value.trim(), kind: "mystery", pane: "mys", statusEl: ui.mysStatus, resultEl: ui.mysResult });
+    run({ endpoint: "/api/explore", image: mysImage, note: ui.note2.value.trim(), kind: "mystery", statusEl: ui.mysStatus, resultEl: ui.mysResult });
   });
 
-  function help() { api.say(T().help); }
+  function help() { api.say(T().learnHelp); }
 
   refreshLang();
   return { enter, leave, refreshLang, help };

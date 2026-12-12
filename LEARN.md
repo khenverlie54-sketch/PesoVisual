@@ -10,27 +10,24 @@ New **Learn** tab next to **Money** in the bottom navigation.
 
 ```bash
 pip install -r server/requirements.txt
-cp .env.example .env        # then put your key(s) in .env
+# put your key in .env  ->  GROQ_API_KEY=gsk_...
 python server/main.py
 ```
 
 Open http://localhost:8000 (the camera works on localhost; a phone needs HTTPS, see below).
 
-The server keeps the AI keys off the browser, asks the AI to look at the photo, and serves the Tuklasin app, so there is nothing else to start.
+The server does three jobs: it keeps the Groq key off the browser, it calls Groq's vision model, and it serves the Tuklasin app, so there is nothing else to start.
 
-## Rate limits: use more than one provider
+## Files added or changed
 
-Free AI tiers limit how many photos you can send. The server accepts up to three providers and tries them in `PROVIDER_ORDER` (default `groq,gemini,custom`). If one is rate-limited, down or slow, it moves to the next one before the person sees any problem. Fill in at least `GROQ_API_KEY` and `GEMINI_API_KEY` in `.env`; `LLM_BASE_URL`/`LLM_API_KEY`/`LLM_MODEL` take any other OpenAI-compatible service (for example OpenRouter). Other savings, already built in:
-
-* the same photo asked again (a retry, "Listen") is answered from memory for `CACHE_SECONDS` (default 10 minutes);
-* photos are shrunk to 768 pixels before upload (`learnMaxPx` in `config.js`), which uses fewer tokens;
-* if every provider is busy, the app says so in the chosen language and how long to wait.
-
-Limits change; check each provider's own page before a big test with many students.
-
-## Voice
-
-Results are read aloud by the phone's own voice, in the chosen language (Filipino or English), at the speed set in Settings. While it speaks, **Listen** turns into **Stop**. The app also says "Looking closely..." when you press Identify, and reads any problem out loud. Settings can turn automatic reading off. If the phone has no voice for the chosen language, a notice says so.
+| File | What |
+|---|---|
+| `server/main.py`, `server/requirements.txt` | Helper server (FastAPI): `/api/identify`, `/api/explore`, `/api/lookup`, `/api/health` |
+| `.env`, `.env.example`, `.gitignore` | Settings. **`.env` holds your key: never upload it** (it is already in `.gitignore`) |
+| `learn.js` | The Learn screens |
+| `index.html`, `styles.css`, `app.js` | Bottom navigation, Learn markup and styles, view switching |
+| `config.js`, `sw.js` | `apiBase`, photo size, history size; service worker does nothing (offline was removed) |
+| `tests/learn.test.mjs` | Tests for the Learn helpers |
 
 ## Hosting
 
@@ -40,6 +37,6 @@ If you keep hosting the static files somewhere else (GitHub Pages, Netlify, Clou
 
 ## Notes
 
-* Models are set with `GROQ_MODEL`, `GEMINI_MODEL` and `LLM_MODEL`. Providers change their vision models over time; check their docs.
-* `RATE_LIMIT_PER_MIN` stops one visitor from using up the shared quota.
+* The model is set with `GROQ_MODEL`. Groq changes its vision models over time; the current list is at https://console.groq.com/docs/vision.
+* Groq's free tier has rate limits. `RATE_LIMIT_PER_MIN` stops one visitor from using them all up.
 * "Search for what it is" works in two ways: the model's best guesses from the photo, then a Wikipedia summary for the top guess. Guesses can be wrong, and the screen says how sure it is.

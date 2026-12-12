@@ -443,9 +443,22 @@ button { cursor: pointer; border: 0; background: none; }
 #learnDetail .sheet { gap: 12px; }
 #learnDetail .lcard { border: 0; padding: 0; }
 
-/* language chip on the start screen */
-.start { position: relative; }
-.start-lang { position: absolute; top: calc(12px + env(safe-area-inset-top, 0px)); right: 12px; }
-
-/* the demo-mode notice is about money counting only */
-.app[data-view="learn"] #banner { display: none; }
+/* ---------- Game: Find it ---------- */
+.game .gpane { display: grid; gap: 14px; }
+.game .gpane[hidden] { display: none; }
+.gtitle { margin: 0; font-size: 1.6rem; font-weight: 500; }
+.ghead { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.gstars { font-size: 1.4rem; letter-spacing: 2px; min-height: 1.6rem; }
+.gstars.big { font-size: 2.6rem; text-align: center; }
+.gtarget { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: var(--r-lg); background: var(--surface-2); }
+.gname { font-size: 1.5rem; font-weight: 500; line-height: 1.2; overflow-wrap: anywhere; }
+.gstatus { margin: 0; min-height: 1.5rem; font-size: 1.1rem; line-height: 1.4; font-weight: 500; }
+.gstatus.good { color: var(--ok); }
+.field input[type="text"] {
+  width: 100%; min-height: 48px; padding: 10px 14px; font: inherit; color: var(--text);
+  background: var(--surface); border: 1px solid var(--outline-strong); border-radius: 14px;
+}
+.tabbar .tab { min-width: 0; }
+@keyframes pop { 0% { transform: scale(0.6); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
+.gstars .new { display: inline-block; animation: pop 0.5s var(--ease); }
+@media (prefers-reduced-motion: reduce) { .gstars .new { animation: none; } }

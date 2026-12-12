@@ -1,13 +1,13 @@
 # Tuklasin
 
-Offline Progressive Web App that detects **multiple Philippine banknotes** in one camera view, speaks each denomination and the **total amount** (English or Filipino), and gives **spoken framing guidance** ("move the phone farther away", "spread the bills apart"). Built for the thesis *Multiple Banknote Detection and Total Amount Recognition for Visually Impaired Filipinos*.
+Installable web app (needs internet) that detects **multiple Philippine banknotes** in one camera view, speaks each denomination and the **total amount** (English or Filipino), and gives **spoken framing guidance** ("move the phone farther away", "spread the bills apart"). Built for the thesis *Multiple Banknote Detection and Total Amount Recognition for Visually Impaired Filipinos*.
 
 Money mode runs entirely in the browser: no server-side processing, no images uploaded or stored. (Learn mode sends the photo you choose to the helper server; see below.)
 
 ## Try it right now (no model needed)
 
 ```bash
-cd tuklasin
+cd pesocount
 python3 -m http.server 8080
 ```
 
@@ -15,19 +15,11 @@ Open `http://localhost:8080/?demo=1` in Chrome, tap **Start**. Demo mode simulat
 
 `localhost` counts as a secure context, so the camera works. On a real phone you need HTTPS (see Hosting).
 
-## Objects mode (Learn)
+## Learn mode (object explorer)
 
-The second tab, **Objects** (**Mga Bagay** in Filipino), lets children point the camera at everyday objects and hear what they are: shape, color, material and use. The **Mystery** tab works out an unknown object from a photo. It needs the small helper server in `server/`, which keeps the AI keys private and tries several AI providers in turn, so one rate limit does not stop the app. See [LEARN.md](LEARN.md).
+A second tab, **Learn**, lets children point the camera at everyday objects and hear what they are, their shape, color, material and use, or add a photo of an unknown object to work out what it is. It needs the small helper server in `server/` (it keeps the Groq API key private). See [LEARN.md](LEARN.md).
 
-Money counting runs fully on the phone and works offline. Only Objects needs the internet; offline it says so, in words and out loud.
-
-## One language everywhere
-
-The language setting (the **EN / FIL** button, also on the start screen, or Settings) changes every word on the screen, every spoken message and the answers from the AI helper. All screen words are in `i18n.js` (and the spoken money messages in `logic.js`). `npm test` fails if one language is missing a word the other has.
-
-## Recorded voice clips
-
-Money messages use the recorded clips in `audio/fil/` and `audio/en/`; anything without a clip is read by the phone's own voice. The old recordings of the welcome messages say the previous app name, so the app no longer plays `app-starting` and `ready`; record "Welcome to Tuklasin..." versions and re-enable them in `app.js` (search for "previous app name"). English is also missing `cutnote-short`, `dir-up`, `dir-down`, `and`, `mode-one`, `mode-all`, `tally-cleared`, `tally-undone` and `tally-restored`; the phone voice covers them until recorded.
+Note: Tuklasin no longer works offline. Money mode runs entirely on the phone but the page itself is loaded from the internet; Learn and Game also need the helper server.
 
 ## Add your trained model
 
@@ -35,13 +27,13 @@ Money messages use the recorded clips in `audio/fil/` and `audio/en/`; anything 
 2. Export to ONNX and copy it to `model/banknotes.onnx`.
 3. Make the class order in `model/labels.json` match your training `data.yaml`.
 4. If you trained with a different image size, change `inputSize` in `config.js`.
-5. Bump `CACHE_VERSION` in `sw.js` (for example `tuklasin-v2`) so phones download the new model.
+5. Redeploy. Browsers re-check the model file by itself (no cache version to bump).
 
 ## Hosting (HTTPS required for the camera on phones)
 
-Any static host works: GitHub Pages, Netlify, Cloudflare Pages, Vercel. Upload the whole `tuklasin` folder as is. There is no build step.
+Any static host works: GitHub Pages, Netlify, Cloudflare Pages, Vercel. Upload the whole `pesocount` folder as is. There is no build step.
 
-Then, on the phone: open the link in Chrome while online, wait a few seconds, then open **Settings**. It should say *"Offline ready: app and model are saved on this device."* After that it works in airplane mode. Use Chrome's menu, **Add to Home screen**, to install it.
+Then, on the phone: open the link in Chrome. Use Chrome's menu, **Add to Home screen**, to install it.
 
 ## Files
 
@@ -49,16 +41,14 @@ Then, on the phone: open the link in Chrome while online, wait a few seconds, th
 |---|---|
 | `index.html`, `styles.css` | Interface: one big Scan button, large text, high contrast |
 | `app.js` | Camera, detection loop, speech, settings, evaluation log |
-| `i18n.js` | Every screen word in English and Filipino, and the function that applies the chosen language |
-| `learn.js` | The Objects screens (camera, mystery, history) |
 | `detect.js` | YOLO preprocessing, output decoding, non-max suppression (ONNX Runtime Web) |
 | `logic.js` | Framing states, stability rule, spoken messages (English and Filipino) |
 | `config.js` | Thresholds and speed settings. Tune here, not in the logic |
-| `sw.js`, `manifest.webmanifest` | Offline caching and installability |
-| `lib/` | ONNX Runtime Web files, bundled so it works offline |
+| `sw.js`, `manifest.webmanifest` | Installability (the service worker only clears old caches) |
+| `lib/` | ONNX Runtime Web files, served with the app |
 | `model/` | `labels.json` and your `banknotes.onnx` |
 | `training/` | Training guide, `train.py` / `train_local.py` (train and export on your own computer), notebooks for Colab and Kaggle, `eval_totals.py` (total-amount accuracy) |
-| `tests/` | `npm test` (money logic, language parity, Objects helpers); `python3 tests/server_test.py` (AI provider fallback) |
+| `tests/test.mjs` | `npm test` or `node tests/test.mjs` |
 
 ## How it decides what to say
 
@@ -84,8 +74,8 @@ A wrong total is worse than no total, so uncertain detections (below `confThresh
 
 ## What was tested
 
-- 86 unit tests for decoding, NMS, framing states, the stability rule, and English/Filipino text.
-- A headless-Chrome run with a stand-in ONNX model: model loads, detections drawn, spoken text correct, works **offline** after the first load through the service worker, Filipino mode, and demo fallback.
+- 23 unit tests for decoding, NMS, framing states, the stability rule, and English/Filipino text.
+- A headless-Chrome run with a stand-in ONNX model: model loads, detections drawn, spoken text correct, Filipino mode, and demo fallback.
 - **Not tested here:** accuracy on real banknotes (that needs your trained model), real phones, TalkBack, and iOS. Test those on your own devices.
 
 ## Lighting check
@@ -94,7 +84,16 @@ Each frame's average brightness is measured for free from the picture already se
 
 ## Known limits
 
-- Speed: the service worker adds the headers that allow multi-threaded WebAssembly (up to 4 threads) and the page reloads once on the very first visit to switch it on. If a browser does not allow it, the app falls back to 1 thread. A warm-up run happens while the model loads. Open the app with `?debug=1` to see `prep` (camera frame to tensor), `run` (the model) and `threads` in milliseconds. Measure it on your slowest target phone; if `run` is over about 500 ms, export a smaller model (`imgsz=320`).
+- Speed: `vercel.json` / `_headers` / `server/main.py` send the headers that allow multi-threaded WebAssembly. If a browser does not allow it, the app falls back to 1 thread. A warm-up run happens while the model loads. Open the app with `?debug=1` to see `prep` (camera frame to tensor), `run` (the model) and `threads` in milliseconds. Measure it on your slowest target phone; if `run` is over about 500 ms, export a smaller model (`imgsz=320`).
 - Bills should lie flat and apart. Overlapping bills trigger guidance, not a guess.
 - Banknotes only. Coins are out of scope (matches the proposal).
 - It cannot detect counterfeits.
+
+
+## Tuklasin 2.0 changes
+- **Language:** every screen, message and AI answer follows the EN / FIL switch (`i18n.js`). Errors from the helper are codes translated in the app. Filipino mode asks Filipino Wikipedia first (English fallback is labelled).
+- **Game tab (Hanap / Find it):** 5 rounds, the app names an item, the child finds it, points the camera and presses Check (`game.js`, `/api/check`). Or type your own item.
+- **Voice for AI answers:** phone voice by default, read sentence by sentence. Optional natural voice: set `ELEVENLABS_API_KEY` and `ELEVENLABS_VOICE_ID` on the server (`/api/speak`). Settings has a voice test and shows which phone voices exist.
+- **Privacy:** a one-time notice before the first photo is sent to the AI.
+- **Offline removed.** `sw.js` now only deletes old caches.
+- **Secrets:** `.env` is in `.gitignore`. See `.env.example` for the variable names.
