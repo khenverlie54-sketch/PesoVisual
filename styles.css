@@ -462,3 +462,16 @@ button { cursor: pointer; border: 0; background: none; }
 @keyframes pop { 0% { transform: scale(0.6); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
 .gstars .new { display: inline-block; animation: pop 0.5s var(--ease); }
 @media (prefers-reduced-motion: reduce) { .gstars .new { animation: none; } }
+
+/* ---------- Hide & Find ---------- */
+.htimer { display: flex; align-items: baseline; justify-content: space-between; padding: 12px 16px; border-radius: var(--r-lg); background: var(--surface-2); }
+.hclock { font-size: 2rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+.hclock.low { color: var(--error, #b3261e); }
+.hitems { display: grid; gap: 8px; }
+.hitem { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 14px; border: 2px solid transparent; background: var(--surface-2); text-align: left; font: inherit; color: inherit; min-height: 56px; width: 100%; }
+.hitem img { width: 44px; height: 44px; object-fit: cover; border-radius: 10px; }
+.hitem[aria-pressed="true"] { border-color: var(--primary, #1a73e8); }
+.hitem.done { opacity: 0.7; }
+.hitem .hn { font-weight: 500; overflow-wrap: anywhere; }
+.hitem .hd { font-size: 0.85rem; opacity: 0.8; }
+.tabbar .tab span { font-size: 0.75rem; }

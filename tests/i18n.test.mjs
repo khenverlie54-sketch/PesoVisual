@@ -75,3 +75,25 @@ test("cleanTarget strips risky characters and limits length", () => {
 });
 test("starsText", () => { assert.equal(starsText(2, 5), "★★☆☆☆"); });
 console.log(n + " tests passed");
+
+// ---- Hide & Find helpers ----
+const { clock, spoken, nextTarget, pickSetting, DEFAULTS, HIDE_CHOICES, FIND_CHOICES } = await import("../hunt.js");
+test("clock formats m:ss", () => { assert.equal(clock(125), "2:05"); assert.equal(clock(0), "0:00"); assert.equal(clock(-3), "0:00"); assert.equal(clock(59.2), "1:00"); });
+test("spoken time in both languages", () => {
+  assert.equal(spoken("en", 125), "2 minutes 5 seconds");
+  assert.equal(spoken("en", 300), "5 minutes");
+  assert.equal(spoken("fil", 30), "30 segundo");
+});
+test("nextTarget keeps the chosen hidden item, else the first hidden one", () => {
+  const items = [{ found: true }, { found: false }, { found: false }];
+  assert.equal(nextTarget(items, 2), 2);
+  assert.equal(nextTarget(items, 0), 1);
+  assert.equal(nextTarget(items, -1), 1);
+  assert.equal(nextTarget([{ found: true }], 0), -1);
+});
+test("pickSetting rejects values that are not allowed", () => {
+  assert.equal(pickSetting("120", HIDE_CHOICES, 60), 120);
+  assert.equal(pickSetting(7, HIDE_CHOICES, 60), 60);
+  assert.equal(pickSetting(undefined, FIND_CHOICES, DEFAULTS.find), 300);
+});
+console.log("hunt helpers ok");

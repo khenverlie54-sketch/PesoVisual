@@ -457,7 +457,7 @@ async def explore(body: ImageIn, request: Request):
 
 
 CHECK_PROMPT = """You are a friendly game host for children aged 4 to 10, playing "Find it!". You are shown ONE photo.
-The child was asked to find: {target}{alt}.
+The child was asked to find: {target}{alt}{hint}.
 Rules:
 - Decide if the photo clearly shows that item (or something that is clearly the same kind of thing).
 - If a person or face is in the photo, never identify or describe the person. Only talk about objects.
@@ -469,16 +469,41 @@ Rules:
 {{"match": true or false, "seen": "", "feedback": ""}}"""
 
 
+LABEL_PROMPT = """You help with a hide-and-find game for children. You are shown ONE photo of an object the player chose.
+- If a person or face is the main thing in the photo, set "found" to false. Never describe people.
+- "name" is the object's everyday name in {language}, 1 to 4 words, no article ("" if no clear object).
+- "description" is at most 12 words in {language}: the color, shape or size that tells this exact object apart from others of the same kind.
+- Write all text in {language} only. Keep JSON keys in English. Reply with ONLY one JSON object, no markdown:
+{{"found": true or false, "name": "", "description": ""}}"""
+
+
+class LabelIn(BaseModel):
+    image: str
+    lang: str = "en"
+
+
+@app.post("/api/label")
+async def label(body: LabelIn, request: Request):
+    """Name the object a player photographed, so the seeker's camera can be checked against it later."""
+    check_size(request)
+    rate_limit(request)
+    img = check_image(body.image, cfg()["max_bytes"])
+    d = await call_groq(LABEL_PROMPT.format(language=lang_of(body.lang)), "What is the object? Answer with the JSON.", img, max_tokens=250)
+    name = clean_target(ok_text(d.get("name"), 40))
+    return {"found": bool(name) and d.get("found") is not False, "name": name, "description": clean_target(ok_text(d.get("description"), 120))[:120]}
+
+
 class CheckIn(BaseModel):
     image: str
     target: str = Field(..., max_length=80)
     alt: str = Field("", max_length=80)
+    hint: str = Field("", max_length=140)
     lang: str = "en"
 
 
 def clean_target(v: str) -> str:
     """A game item name is plain short text: no brackets, quotes or line breaks that could pose as instructions."""
-    return re.sub(r"[<>{}\[\]`\"\\]", "", ok_text(v, 40))
+    return re.sub(r"[<>{}\[\]`\"\\]", "", ok_text(v, 120))
 
 
 @app.post("/api/check")
@@ -486,11 +511,11 @@ async def check(body: CheckIn, request: Request):
     check_size(request)
     rate_limit(request)
     img = check_image(body.image, cfg()["max_bytes"])
-    target = clean_target(body.target)
+    target = clean_target(body.target)[:40]
     if len(target) < 2:
         raise ApiError(400, "generic", "Please give the item to find.")
     alt = clean_target(body.alt)
-    system = CHECK_PROMPT.format(target=target, alt=f" (also called: {alt})" if alt and alt != target else "", language=lang_of(body.lang))
+    system = CHECK_PROMPT.format(target=target, alt=f" (also called: {alt})" if alt and alt != target else "", hint=f" (it looks like this: {clean_target(body.hint)})" if body.hint.strip() else "", language=lang_of(body.lang))
     d = await call_groq(system, "Is the item in this photo? Answer with the JSON.", img, max_tokens=300)
     m = d.get("match")
     return {
@@ -585,7 +610,7 @@ async def speak(body: SpeakIn, request: Request):
 # Only the app's own files are public. .env, server/, training/, tests/ and everything else return 404.
 PUBLIC = {
     "index.html", "styles.css", "favicon.ico", "app.js", "audio.js", "config.js", "detect.js", "gestures.js", "logic.js",
-    "learn.js", "game.js", "shared.js", "i18n.js", "sw.js", "manifest.webmanifest", "icons", "lib", "model", "audio",
+    "learn.js", "game.js", "hunt.js", "shared.js", "i18n.js", "sw.js", "manifest.webmanifest", "icons", "lib", "model", "audio",
 }
 
 

@@ -6,6 +6,7 @@ import { attachGestures, GESTURE } from "./gestures.js";
 import { unlockAudio, playClips, stopClips, resultClips, guidanceClips, tallyClips, hasClips, playAudioBlob } from "./audio.js";
 import { initLearn } from "./learn.js";
 import { initGame } from "./game.js";
+import { initHunt } from "./hunt.js";
 import { tr, errorText, applyI18n } from "./i18n.js";
 import { post, apiBase } from "./shared.js";
 
@@ -28,7 +29,7 @@ const el = {
   voiceSelect: $("voiceSelect"), themeSelect: $("themeSelect"), autoToggle: $("autoToggle"), boxToggle: $("boxToggle"),
   exportBtn: $("exportBtn"), clearBtn: $("clearBtn"), logInfo: $("logInfo"),
   ver: $("ver"), ttsSelect: $("ttsSelect"), testVoice: $("testVoice"), voiceInfo: $("voiceInfo"),
-  consent: $("consent"), consentYes: $("consentYes"), consentNo: $("consentNo"), gameView: $("gameView"), tabGame: $("tabGame"),
+  consent: $("consent"), consentYes: $("consentYes"), consentNo: $("consentNo"), gameView: $("gameView"), tabGame: $("tabGame"), huntView: $("huntView"), tabHunt: $("tabHunt"),
   moneyView: $("moneyView"), learnView: $("learnView"), tabMoney: $("tabMoney"), tabLearn: $("tabLearn"),
 };
 
@@ -86,6 +87,7 @@ let voices = [];
 let view = "money";        // which part of the app is showing: "money", "learn" or "game"
 let learn = null;          // set by initLearn() near the end of this file
 let game = null;           // set by initGame()
+let hunt = null;           // set by initHunt()
 let ttsAvailable = false;  // the server has a natural voice set up (asked from /api/health)
 const L = () => settings.lang;
 const T = (k, v) => tr(settings.lang, k, v);
@@ -719,6 +721,7 @@ el.tapZone.addEventListener("pointerdown", () => {
 el.helpBtn.addEventListener("click", () => {
   if (view === "learn" && learn) { vibrate(40); learn.help(); }
   else if (view === "game" && game) { vibrate(40); game.help(); }
+  else if (view === "hunt" && hunt) { vibrate(40); hunt.help(); }
   else sayHelp();
 });
 if (DEBUG) el.meta.addEventListener("click", () => say(STRINGS[settings.lang].total(150)));   // debug: tap the pill to test the voice
@@ -746,6 +749,7 @@ function refreshLangBtn() {
   updateVoiceInfo();
   if (learn) learn.refreshLang();
   if (game) game.refreshLang();
+  if (hunt) hunt.refreshLang();
 }
 el.langBtn.addEventListener("click", () => {
   settings.lang = settings.lang === "en" ? "fil" : "en";
@@ -795,22 +799,26 @@ function setView(next) {
   el.moneyView.hidden = !money;
   el.learnView.hidden = view !== "learn";
   el.gameView.hidden = view !== "game";
+  el.huntView.hidden = view !== "hunt";
   el.modeBtn.hidden = !money;   // 1x1 / ALL counting only means something for bills
-  for (const [name, tab] of [["money", el.tabMoney], ["learn", el.tabLearn], ["game", el.tabGame]]) tab.setAttribute("aria-current", name === view ? "page" : "false");
+  for (const [name, tab] of [["money", el.tabMoney], ["learn", el.tabLearn], ["game", el.tabGame], ["hunt", el.tabHunt]]) tab.setAttribute("aria-current", name === view ? "page" : "false");
   stopSpeech();
   cancelScan();
   endFreeze();
   if (prev === "learn") learn.leave();
   if (prev === "game") game.leave();
+  if (prev === "hunt") hunt.leave();
   if (money) {
     layoutFrame();      // the camera box had no size while hidden
     tracker.reset();    // don't announce an old scene the moment we come back
   } else if (view === "learn") learn.enter();
-  else game.enter();
+  else if (view === "game") game.enter();
+  else hunt.enter();
 }
 el.tabMoney.addEventListener("click", () => setView("money"));
 el.tabLearn.addEventListener("click", () => setView("learn"));
 el.tabGame.addEventListener("click", () => setView("game"));
+el.tabHunt.addEventListener("click", () => setView("hunt"));
 
 // One-time permission before a photo is sent to the AI helper (Identify, Mystery, Game).
 function askConsent() {
@@ -855,6 +863,7 @@ const learnApi = {
 };
 learn = initLearn(learnApi);
 game = initGame(learnApi);
+hunt = initHunt(learnApi);
 
 refreshLangBtn();
 applyTheme();

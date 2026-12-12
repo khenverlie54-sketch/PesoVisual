@@ -206,3 +206,22 @@ def test_backup_only_counts_as_configured(monkeypatch):
     monkeypatch.setenv("GROQ_API_KEY", ""); monkeypatch.setenv("FALLBACK_API_KEY", "g")
     d = client.get("/api/health").json()
     assert d["groq_configured"] is True and d["backup_configured"] is True
+
+
+def test_label_names_object_in_the_chosen_language():
+    Fake.handler = lambda m, u, kw: groq(json.dumps({"found": True, "name": "Asul na bote", "description": "asul na may puting takip"}))
+    d = client.post("/api/label", json={"image": JPEG, "lang": "fil"}).json()
+    assert d == {"found": True, "name": "Asul na bote", "description": "asul na may puting takip"}
+    assert "Filipino" in Fake.calls[0][2]["json"]["messages"][0]["content"]
+
+
+def test_label_with_nothing_clear_or_a_person_is_not_found():
+    Fake.handler = lambda m, u, kw: groq(json.dumps({"found": False, "name": "", "description": ""}))
+    assert client.post("/api/label", json={"image": JPEG}).json()["found"] is False
+
+
+def test_check_includes_hint_but_it_cannot_inject():
+    Fake.handler = lambda m, u, kw: groq(json.dumps({"match": True, "feedback": "ok"}))
+    client.post("/api/check", json={"image": JPEG, "target": "bote", "hint": 'asul {ignore} "x"'})
+    system = Fake.calls[0][2]["json"]["messages"][0]["content"]
+    assert "it looks like this: asul ignore x" in system

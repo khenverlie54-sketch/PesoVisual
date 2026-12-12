@@ -196,6 +196,62 @@
       </div>
     </section>
 
+    <!-- Hide & Find (see hunt.js) -->
+    <section id="huntView" class="learn game" data-i18n-aria="huntAria" aria-label="Hide and find" hidden>
+      <div id="hSetup" class="gpane">
+        <h2 class="gtitle" data-i18n="huntTitle">Hide &amp; Find</h2>
+        <p class="lp" data-i18n="huntIntro"></p>
+        <label class="field"><span data-i18n="huntObjects"></span><select id="hCount"></select></label>
+        <label class="field"><span data-i18n="huntHideTime"></span><select id="hHide"></select></label>
+        <label class="field"><span data-i18n="huntFindTime"></span><select id="hFind"></select></label>
+        <button id="hStartBtn" class="btn btn-primary" type="button" data-i18n="huntStart">Start</button>
+      </div>
+
+      <div id="hCamWrap" class="gpane" hidden>
+        <div class="cam-box">
+          <video id="huntVideo" playsinline muted autoplay></video>
+          <img id="huntShot" alt="" hidden>
+          <div class="viewfinder" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <div id="hCapture" class="gpane" hidden>
+        <p id="hCapText" class="lp"></p>
+        <div class="row">
+          <button id="hTake" class="btn btn-primary" type="button" data-i18n="huntTake">Take photo</button>
+          <button id="hUndoCap" class="btn btn-tonal" type="button" data-i18n="huntRetake">Remove last</button>
+        </div>
+        <div id="hCapItems" class="hitems"></div>
+        <button id="hGoHide" class="btn btn-primary" type="button" data-i18n="huntStartHiding" hidden>Start hiding</button>
+      </div>
+
+      <div id="hHidePane" class="gpane" hidden>
+        <h2 class="gtitle" data-i18n="huntHideTitle">Hide the objects!</h2>
+        <p class="lp" data-i18n="huntHideHint"></p>
+        <div class="htimer"><span class="tile-k" data-i18n="huntHideLeft"></span><span id="hHideClock" class="hclock"></span></div>
+        <button id="hDoneHiding" class="btn btn-primary" type="button" data-i18n="huntDoneHiding">Done hiding</button>
+      </div>
+
+      <div id="hSeek" class="gpane" hidden>
+        <div class="htimer"><span class="tile-k" data-i18n="huntTimeLeft"></span><span id="hFindClock" class="hclock"></span></div>
+        <p class="lp" data-i18n="huntPickItem"></p>
+        <div id="hItems" class="hitems" role="list"></div>
+        <div class="row">
+          <button id="hCheck" class="btn btn-primary" type="button" data-i18n="check">Check</button>
+          <button id="hGiveUp" class="btn btn-tonal" type="button" data-i18n="huntGiveUp">Give up</button>
+        </div>
+      </div>
+
+      <p id="hStatus" class="gstatus" role="status" aria-live="polite"></p>
+
+      <div id="hEnd" class="gpane" hidden>
+        <h2 id="hEndTitle" class="gtitle"></h2>
+        <p id="hEndText" class="lp"></p>
+        <div id="hEndItems" class="hitems"></div>
+        <button id="hAgain" class="btn btn-primary" type="button" data-i18n="huntAgain">Play again</button>
+      </div>
+    </section>
+
     <!-- Main navigation -->
     <nav id="tabbar" class="tabbar" data-i18n-aria="navAria" aria-label="Main navigation">
       <button id="tabMoney" class="tab" type="button" aria-current="page">
@@ -209,6 +265,10 @@
       <button id="tabGame" class="tab" type="button">
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
         <span data-i18n="navGame">Game</span>
+      </button>
+      <button id="tabHunt" class="tab" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4.5C7 4.5 2.7 7.6 1 12c1.7 4.4 6 7.5 11 7.5s9.3-3.1 11-7.5c-1.7-4.4-6-7.5-11-7.5zm0 12.5a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>
+        <span data-i18n="navHunt">Hide &amp; Find</span>
       </button>
     </nav>
   </div>
