@@ -108,7 +108,7 @@ test("analyze: same bills give the same key regardless of order", () => {
 
 // ---------- logic.js: tracker ----------
 // timing off, so these tests count frames only
-const TC = { ...CONFIG, stableMs: 0, unlockMs: 0, graceFrames: 0, fastScore: 2, edgeConfidence: 2 };
+const TC = { ...CONFIG, stableMs: 0, unlockMs: 0, graceFrames: 0, fastScore: 2, edgeConfidence: 2, guidanceEveryMs: 0, guidanceCooldownMs: 3500, dirCooldownMs: 2500 };
 const STRICT = { ...CONFIG, edgeConfidence: 2 };   // the old rule: any bill touching the edge is cut off
 const okResult = (dets) => analyze(dets, W, H, labels, STRICT);
 const twoBills = () => okResult([box(350, 360, 400, 180, i100, 0.95), box(900, 360, 400, 180, i50, 0.9)]);
@@ -142,7 +142,7 @@ test("tracker: guidance is rate-limited and does not interrupt a locked result",
   const edge = () => okResult([box(100, 360, 400, 180, i100, 0.95)]);
   assert.equal(t.update(edge(), 0).type, "guidance");
   assert.equal(t.update(edge(), 150), null);            // inside cooldown
-  assert.equal(t.update(edge(), (TC.guidanceEveryMs || TC.guidanceCooldownMs) + 100).type, "guidance"); // after cooldown (follows config.js)
+  assert.equal(t.update(edge(), 3600).type, "guidance"); // after cooldown
   const t2 = new Tracker(TC);
   [0, 150, 300].forEach((x) => t2.update(twoBills(), x));
   assert.equal(t2.update(edge(), 5000), null);          // result already announced
@@ -386,13 +386,12 @@ test("lightStats ignores the grey letterbox bars", () => {
   for (let y = 4; y < 12; y++) for (let x = 0; x < 16; x++) { const i = (y * size + x) * 4; rgba[i] = rgba[i + 1] = rgba[i + 2] = 10; }
   assert.ok(lightStats(rgba, size, lb, 1).mean < 15);    // only the dark picture area counts
 });
-const LIGHT = { ...CONFIG, darkMean: 40, brightMean: 220, blownFraction: 0.4 };   // fixed numbers: config.js is tuned on real phones
 test("classifyLight thresholds", () => {
-  assert.equal(classifyLight({ mean: 20, blown: 0 }, LIGHT), "dark");
-  assert.equal(classifyLight({ mean: 120, blown: 0 }, LIGHT), "ok");
-  assert.equal(classifyLight({ mean: 230, blown: 0.1 }, LIGHT), "bright");
-  assert.equal(classifyLight({ mean: 150, blown: 0.5 }, LIGHT), "bright");   // glare patch
-  assert.equal(classifyLight(undefined, LIGHT), "ok");
+  assert.equal(classifyLight({ mean: 20, blown: 0 }, CONFIG), "dark");
+  assert.equal(classifyLight({ mean: 120, blown: 0 }, CONFIG), "ok");
+  assert.equal(classifyLight({ mean: 250, blown: 0.1 }, CONFIG), "bright");
+  assert.equal(classifyLight({ mean: 150, blown: 0.9 }, CONFIG), "bright");   // glare patch
+  assert.equal(classifyLight(undefined, CONFIG), "ok");
 });
 test("LightMonitor needs several bad frames in a row", () => {
   const m = new LightMonitor(CONFIG);

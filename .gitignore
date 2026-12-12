@@ -1,4 +1,8 @@
+# NEVER commit keys
 .env
+.env.*
+!.env.example
 __pycache__/
-node_modules/
 *.pyc
+node_modules/
+.vercel/

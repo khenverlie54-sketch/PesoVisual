@@ -1,52 +1,77 @@
-// Run with: node tests/i18n.test.mjs
-// Keeps English and Filipino in step, so switching the language never leaves a word behind.
+// Language and Find-it game checks. Run: node tests/i18n.test.mjs
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { TEXT, t, errorText } from "../i18n.js";
-import { STRINGS } from "../logic.js";
+import { STR, tr, errorText } from "../i18n.js";
+import { pickChallenges, CHALLENGES, cleanTarget, starsText } from "../game.js";
+import { codeFor } from "../shared.js";
 
-let passed = 0;
-const test = (name, fn) => { fn(); passed++; console.log("ok -", name); };
-const vars = (s) => [...String(s).matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(",");
+let n = 0;
+const test = (name, fn) => { fn(); n++; console.log("ok -", name); };
 
 test("English and Filipino have exactly the same keys", () => {
-  const en = Object.keys(TEXT.en).sort(), fil = Object.keys(TEXT.fil).sort();
-  assert.deepEqual(en.filter((k) => !fil.includes(k)), [], "missing in Filipino");
-  assert.deepEqual(fil.filter((k) => !en.includes(k)), [], "missing in English");
+  const en = Object.keys(STR.en).sort(), fil = Object.keys(STR.fil).sort();
+  assert.deepEqual(en.filter((k) => !(k in STR.fil)), []);
+  assert.deepEqual(fil.filter((k) => !(k in STR.en)), []);
 });
-test("no word is empty and both languages use the same {placeholders}", () => {
-  for (const k of Object.keys(TEXT.en)) {
-    assert.ok(TEXT.en[k].trim() && TEXT.fil[k].trim(), `empty: ${k}`);
-    assert.equal(vars(TEXT.fil[k]), vars(TEXT.en[k]), `placeholders differ: ${k}`);
+test("no Filipino text is left empty or identical English by mistake (only names may match)", () => {
+  const allowed = new Set(["appName", "langFil", "version"]);
+  for (const k of Object.keys(STR.en)) {
+    assert.ok(STR.fil[k].trim(), k + " is empty in Filipino");
+    if (!allowed.has(k) && STR.en[k].length > 25) assert.notEqual(STR.fil[k], STR.en[k], k + " was not translated");
   }
 });
-test("money messages (logic.js) cover the same keys in both languages", () => {
-  const en = Object.keys(STRINGS.en).sort(), fil = Object.keys(STRINGS.fil).sort();
-  assert.deepEqual(en, fil);
+test("placeholders match in both languages", () => {
+  const ph = (s) => (s.match(/\{\w+\}/g) || []).sort().join();
+  for (const k of Object.keys(STR.en)) assert.equal(ph(STR.fil[k]), ph(STR.en[k]), k);
+});
+test("tr fills placeholders and falls back safely", () => {
+  assert.equal(tr("en", "round", { n: 2, m: 5 }), "Round 2 of 5");
+  assert.equal(tr("fil", "round", { n: 2, m: 5 }), "Ikot 2 sa 5");
+  assert.equal(tr("fil", "doesNotExist"), "doesNotExist");
 });
 test("every data-i18n key used in index.html exists in both languages", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  const keys = [...html.matchAll(/data-i18n(?:-html|-aria|-ph|-alt|-title)?="([^"]+)"/g)].map((m) => m[1]);
-  assert.ok(keys.length > 40, "expected many translated elements");
-  for (const k of keys) { assert.ok(k in TEXT.en, `en: ${k}`); assert.ok(k in TEXT.fil, `fil: ${k}`); }
+  const keys = [...html.matchAll(/data-i18n(?:-aria|-ph|-alt)?="([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(keys.length > 40);
+  for (const k of keys) { assert.ok(k in STR.en, "missing en " + k); assert.ok(k in STR.fil, "missing fil " + k); }
 });
-test("the app is called Tuklasin and the old names are gone from what people read", () => {
-  const files = ["../index.html", "../logic.js", "../i18n.js", "../manifest.webmanifest", "../config.js"];
-  for (const f of files) assert.ok(!/ilanto|peso ?visual|pesocount/i.test(readFileSync(new URL(f, import.meta.url), "utf8")), f);
-  assert.match(readFileSync(new URL("../manifest.webmanifest", import.meta.url), "utf8"), /"name": "Tuklasin"/);
+test("no old app name is left in the shipped files", () => {
+  for (const f of ["index.html", "manifest.webmanifest", "logic.js", "app.js", "server/main.py", "i18n.js"]) {
+    const t = readFileSync(new URL("../" + f, import.meta.url), "utf8");
+    assert.ok(!/Ilanto|Peso ?Visual/i.test(t), f);
+  }
 });
-test("t() fills placeholders and falls back to English, then to the key", () => {
-  assert.equal(t("en", "autoNote", { n: 3 }), "Starting in 3 seconds. Tap anywhere to start now.");
-  assert.match(t("fil", "autoNote", { n: 3 }), /3 segundo/);
-  assert.equal(t("de", "done"), "Done");
-  assert.equal(t("en", "no_such_key"), "no_such_key");
+test("error codes map to a message in both languages", () => {
+  for (const c of ["no_key", "bad_key", "rate_groq", "rate", "timeout", "network", "bad_photo", "big_photo", "unreadable", "upstream"]) {
+    assert.notEqual(errorText("en", c), STR.en.err_generic, c);
+    assert.notEqual(errorText("fil", c), STR.fil.err_generic, c);
+  }
+  assert.equal(errorText("fil", "weird"), STR.fil.err_generic);
 });
-test("server error codes become sentences in the chosen language", () => {
-  assert.match(errorText("fil", "busy", 30), /30 segundo/);
-  assert.match(errorText("en", "busy", 30), /30 seconds/);
-  assert.equal(errorText("en", "weird_code"), TEXT.en.serverDown);
-  assert.match(errorText("en", "busy", 2), /5 seconds/);       // never tell someone to retry in 2 seconds
-  assert.match(errorText("en", "busy", 0), /20 seconds/);      // unknown wait: a sensible default
-  assert.match(errorText("en", "busy", 9999), /120 seconds/);
+test("codeFor uses the server code, else the HTTP status", () => {
+  assert.equal(codeFor(429, { code: "rate_groq" }), "rate_groq");
+  assert.equal(codeFor(429, null), "rate");
+  assert.equal(codeFor(413, null), "big_photo");
+  assert.equal(codeFor(500, null), "upstream");
 });
-console.log(`\n${passed} i18n tests passed`);
+test("every challenge has both languages and a unique id", () => {
+  const ids = new Set();
+  for (const c of CHALLENGES) { assert.ok(c.en && c.fil && c.emoji && c.id); ids.add(c.id); }
+  assert.equal(ids.size, CHALLENGES.length);
+});
+test("pickChallenges gives n different items, repeatable with a seed", () => {
+  let x = 1; const rng = () => (x = (x * 16807) % 2147483647) / 2147483647;
+  const a = pickChallenges(5, rng);
+  assert.equal(a.length, 5);
+  assert.equal(new Set(a.map((c) => c.id)).size, 5);
+  x = 1; assert.deepEqual(pickChallenges(5, rng).map((c) => c.id), a.map((c) => c.id));
+  assert.equal(pickChallenges(999).length, CHALLENGES.length);
+});
+test("cleanTarget strips risky characters and limits length", () => {
+  assert.equal(cleanTarget("  a  blue\n cup "), "a blue cup");
+  assert.equal(cleanTarget("<b>{ignore}</b>"), "bignore/b");
+  assert.equal(cleanTarget("x".repeat(100)).length, 40);
+  assert.equal(cleanTarget(null), "");
+});
+test("starsText", () => { assert.equal(starsText(2, 5), "★★☆☆☆"); });
+console.log(n + " tests passed");

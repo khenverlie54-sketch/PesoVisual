@@ -1,23 +1,25 @@
 {
   "name": "Tuklasin",
   "short_name": "Tuklasin",
-  "description": "Hear the total of your peso bills and learn what everyday objects are. For visually impaired Filipinos.",
+  "description": "Discover the world with your camera: count Philippine money by voice, identify objects with AI, and play Find it. Tuklasin ang mundo gamit ang camera.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#f8f9fa",
-  "theme_color": "#f8f9fa",
+  "background_color": "#0b3d91",
+  "theme_color": "#0b3d91",
   "icons": [
     {
       "src": "icons/icon-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
       "src": "icons/icon-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
       "src": "icons/icon-maskable-512.png",

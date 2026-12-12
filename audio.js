@@ -314,3 +314,10 @@ export async function playClips(names, lang = "fil") {
     return mine !== job;
   }
 }
+
+/** Play one finished sound (the server's natural voice). True when it played, false when the browser could not play it. */
+export async function playAudioBlob(blob) {
+  stopClips();
+  const url = URL.createObjectURL(blob);
+  try { await playOne(url); return true; } catch { return false; } finally { URL.revokeObjectURL(url); }
+}
