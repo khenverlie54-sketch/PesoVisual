@@ -40,13 +40,14 @@ def groq(content):
 
 @pytest.fixture(autouse=True)
 def env(monkeypatch):
-    for k in ("ELEVENLABS_API_KEY", "ELEVENLABS_VOICE_ID"):
+    for k in ("ELEVENLABS_API_KEY", "ELEVENLABS_VOICE_ID", "FALLBACK_API_KEY"):
         monkeypatch.delenv(k, raising=False)
     monkeypatch.setenv("GROQ_API_KEY", "test-key")
     monkeypatch.setenv("RATE_LIMIT_PER_MIN", "1000")
     monkeypatch.setattr(main.httpx, "AsyncClient", Fake)
     Fake.calls = []
     main._hits.clear()
+    main._cache.clear()
     return None
 
 
@@ -160,3 +161,48 @@ def test_secret_files_are_not_served():
     for p in ("/.env", "/server/main.py", "/.env.example", "/tests/test_server.py"):
         assert client.get(p).status_code == 404, p
     assert client.get("/i18n.js").status_code == 200 and client.get("/game.js").status_code == 200
+
+
+def two_providers(monkeypatch, groq_status):
+    monkeypatch.setenv("FALLBACK_API_KEY", "gem-key")
+    def h(m, url, kw):
+        if "groq.com" in url:
+            return Resp(groq_status, {"error": "x"})
+        return groq(json.dumps({"found": True, "name": "Backup answer"}))
+    Fake.handler = h
+
+
+@pytest.mark.parametrize("status", [429, 500, 401])
+def test_backup_used_when_groq_fails(monkeypatch, status):
+    two_providers(monkeypatch, status)
+    r = client.post("/api/identify", json={"image": JPEG, "lang": "en"})
+    assert r.status_code == 200 and r.json()["name"] == "Backup answer"
+    assert "groq.com" in Fake.calls[0][1] and "generativelanguage" in Fake.calls[-1][1]
+    assert Fake.calls[-1][2]["headers"]["Authorization"] == "Bearer gem-key"
+
+
+def test_both_fail_gives_the_last_error_code(monkeypatch):
+    monkeypatch.setenv("FALLBACK_API_KEY", "g")
+    Fake.handler = lambda m, u, kw: Resp(429, {})
+    assert client.post("/api/identify", json={"image": JPEG}).json()["code"] == "rate_groq"
+
+
+def test_no_backup_key_means_no_second_call():
+    Fake.handler = lambda m, u, kw: Resp(429, {})
+    client.post("/api/identify", json={"image": JPEG})
+    assert len(Fake.calls) == 1
+
+
+def test_repeat_photo_is_answered_from_memory():
+    Fake.handler = lambda m, u, kw: groq(json.dumps({"found": True, "name": "Cup"}))
+    a = client.post("/api/identify", json={"image": JPEG, "lang": "en"}).json()
+    b = client.post("/api/identify", json={"image": JPEG, "lang": "en"}).json()
+    assert a == b and len(Fake.calls) == 1
+    client.post("/api/identify", json={"image": JPEG, "lang": "fil"})   # another language is a new question
+    assert len(Fake.calls) == 2
+
+
+def test_backup_only_counts_as_configured(monkeypatch):
+    monkeypatch.setenv("GROQ_API_KEY", ""); monkeypatch.setenv("FALLBACK_API_KEY", "g")
+    d = client.get("/api/health").json()
+    assert d["groq_configured"] is True and d["backup_configured"] is True

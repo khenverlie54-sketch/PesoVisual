@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+import hashlib
 import json
 import mimetypes
 import os
@@ -53,6 +54,9 @@ def cfg() -> dict:
         "tts_key": os.getenv("ELEVENLABS_API_KEY", "").strip(),
         "tts_voice": os.getenv("ELEVENLABS_VOICE_ID", "").strip(),
         "tts_model": os.getenv("ELEVENLABS_MODEL", "eleven_flash_v2_5").strip(),
+        "fb_key": os.getenv("FALLBACK_API_KEY", "").strip(),
+        "fb_url": os.getenv("FALLBACK_URL", "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions").strip(),
+        "fb_model": os.getenv("FALLBACK_MODEL", "gemini-2.5-flash").strip(),
         "rate": int(os.getenv("RATE_LIMIT_PER_MIN", "20") or 20),
         "max_bytes": int(float(os.getenv("MAX_IMAGE_MB", "3") or 3) * 1_000_000),
         "trust_proxy": os.getenv("TRUST_PROXY", "0") == "1",
@@ -251,12 +255,20 @@ def check_image(data_url: str, max_bytes: int) -> str:
 
 # --------------------------------------------------------------------------- Groq
 
-async def call_groq(system: str, user_text: str, data_url: str, max_tokens: int = 900) -> dict:
+def providers() -> list[dict]:
+    """Groq first, then the optional backup. The backup is any OpenAI-compatible service (Gemini's default address is used when only a key is given)."""
     c = cfg()
-    if not c["key"] or c["key"].startswith("PASTE_"):
-        raise ApiError(503, "no_key", "The Groq API key is not set yet. Set GROQ_API_KEY (Vercel environment variable or .env file).")
+    out = []
+    if c["key"] and not c["key"].startswith("PASTE_"):
+        out.append({"name": "groq", "url": GROQ_URL, "key": c["key"], "model": c["model"], "effort": c["effort"]})
+    if c["fb_key"]:
+        out.append({"name": "backup", "url": c["fb_url"], "key": c["fb_key"], "model": c["fb_model"], "effort": ""})
+    return out
+
+
+async def call_one(p: dict, system: str, user_text: str, data_url: str, max_tokens: int) -> dict:
     body = {
-        "model": c["model"],
+        "model": p["model"],
         "messages": [
             {"role": "system", "content": system},
             {"role": "user", "content": [
@@ -268,32 +280,65 @@ async def call_groq(system: str, user_text: str, data_url: str, max_tokens: int 
         "max_completion_tokens": max_tokens,
         "response_format": {"type": "json_object"},
     }
-    if c["effort"]:
-        body["reasoning_effort"] = c["effort"]
-    headers = {"Authorization": f"Bearer {c['key']}", "Content-Type": "application/json"}
+    if p["effort"]:
+        body["reasoning_effort"] = p["effort"]
+    headers = {"Authorization": f"Bearer {p['key']}", "Content-Type": "application/json"}
     try:
         async with httpx.AsyncClient(timeout=httpx.Timeout(45.0, connect=10.0)) as client:
-            r = await client.post(GROQ_URL, headers=headers, json=body)
+            r = await client.post(p["url"], headers=headers, json=body)
             if r.status_code == 400 and "reasoning_effort" in body and "reasoning" in r.text.lower():
                 body.pop("reasoning_effort")   # this model does not take the setting: retry without it
-                r = await client.post(GROQ_URL, headers=headers, json=body)
+                r = await client.post(p["url"], headers=headers, json=body)
     except httpx.TimeoutException:
         raise ApiError(504, "timeout", "That took too long. Please try again.")
     except httpx.HTTPError:
-        raise ApiError(502, "network", "Could not reach Groq. Check the internet connection.")
+        raise ApiError(502, "network", f"Could not reach {p['name']}. Check the internet connection.")
 
     if r.status_code in (401, 403):
-        raise ApiError(500, "bad_key", "The server's Groq key was rejected. Check GROQ_API_KEY.")
+        raise ApiError(500, "bad_key", f"The {p['name']} key was rejected. Check the API key setting.")
     if r.status_code == 429:
-        raise ApiError(429, "rate_groq", "Groq is busy right now (free limit reached). Wait a little and try again.")
+        raise ApiError(429, "rate_groq", f"{p['name']} is busy right now (free limit reached). Wait a little and try again.")
     if r.status_code >= 400:
-        print("Groq error", r.status_code, r.text[:300])   # shows in the server window, never sent to the browser
+        print(p["name"], "error", r.status_code, r.text[:300])   # shows in the server log, never sent to the browser
         raise ApiError(502, "upstream", "The helper could not look at that photo. Try another one.")
     try:
         content = r.json()["choices"][0]["message"]["content"]
-    except (KeyError, IndexError, ValueError):
+    except (KeyError, IndexError, ValueError, TypeError):
         raise ApiError(502, "unreadable", "The helper gave an empty answer. Please try again.")
     return extract_json(content)
+
+
+# Same photo + same question within 10 minutes: answer from memory (saves the free quota in a classroom). Per instance, so a soft saving.
+_cache: dict[str, tuple[float, dict]] = {}
+CACHE_SECONDS = 600
+
+
+def cache_key(system: str, user_text: str, data_url: str) -> str:
+    return hashlib.sha256((system + "\n" + user_text + "\n" + data_url).encode()).hexdigest()
+
+
+async def call_groq(system: str, user_text: str, data_url: str, max_tokens: int = 900) -> dict:
+    """Ask the AI. Tries Groq, then the backup if Groq is busy, down or rejects the key. Name kept for the tests."""
+    key = cache_key(system, user_text, data_url)
+    now = time.monotonic()
+    hit = _cache.get(key)
+    if hit and now - hit[0] < CACHE_SECONDS:
+        return dict(hit[1])
+    chain = providers()
+    if not chain:
+        raise ApiError(503, "no_key", "No AI key is set. Set GROQ_API_KEY (Vercel environment variable or .env file).")
+    last: ApiError | None = None
+    for p in chain:
+        try:
+            data = await call_one(p, system, user_text, data_url, max_tokens)
+            if len(_cache) > 200:
+                for k in [k for k, v in _cache.items() if now - v[0] > CACHE_SECONDS] or list(_cache)[:50]:
+                    _cache.pop(k, None)
+            _cache[key] = (now, data)
+            return dict(data)
+        except ApiError as e:
+            last = e   # every failure is worth trying the next provider for
+    raise last
 
 
 # --------------------------------------------------------------------------- rate limit
@@ -380,7 +425,8 @@ async def health():
     c = cfg()
     return {
         "ok": True,
-        "groq_configured": bool(c["key"]) and not c["key"].startswith("PASTE_"),
+        "groq_configured": bool(providers()),   # true when at least one AI provider has a key
+        "backup_configured": bool(c["fb_key"]),
         "tts_configured": bool(c["tts_key"] and c["tts_voice"]),
         "model": c["model"],
     }

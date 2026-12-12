@@ -52,7 +52,7 @@ export const CONFIG = {
   // Learn mode (object explorer). Leave apiBase empty when server/main.py serves this app.
   // If the app is hosted somewhere else, put the helper server address here, e.g. "https://tuklasin-helper.onrender.com"
   apiBase: "",
-  learnMaxPx: 1024,        // photos are shrunk to this many pixels (long side) before upload
+  learnMaxPx: 768,         // photos are shrunk to this many pixels (long side) before upload
   learnHistoryMax: 40,     // how many identified objects are kept on the device
   gameRounds: 5,           // items to find in one Find it game
 
