@@ -146,6 +146,8 @@ export function initHunt(api) {
     timer = setInterval(tick, 500);
   }
   function stopTimer() { clearInterval(timer); timer = null; }
+  // A slow or retried AI call must not eat the player's time: push the deadline back by however long it took.
+  function extendDeadline(ms) { if (timer) deadline += ms; }
 
   // ----- hide -----
   function startHide() {
@@ -200,6 +202,7 @@ export function initHunt(api) {
     const image = drawScaled(v, v.videoWidth, v.videoHeight, CONFIG.learnMaxPx || 768, 0.8);
     ui.shot.src = image; ui.shot.hidden = false;
     setBusy(true); setStatus(T("checking")); api.vibrate(30);
+    const waitStart = Date.now();
     try {
       const d = await post("/api/check", { image, target: it.name, alt: "", hint: it.hint, lang: lang() }, lang());
       if (phase !== "seek") return;
@@ -218,7 +221,7 @@ export function initHunt(api) {
     } catch (e) {
       const m = e instanceof ApiFail ? e.message : T("err_generic");
       setStatus(m); api.say(m);
-    } finally { ui.shot.hidden = true; setBusy(false); }
+    } finally { extendDeadline(Date.now() - waitStart); ui.shot.hidden = true; setBusy(false); }
   });
   ui.giveUp.addEventListener("click", () => { if (!busy && phase === "seek") finish("giveup"); });
 
