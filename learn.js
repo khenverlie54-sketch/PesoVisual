@@ -36,7 +36,7 @@ function h(tag, cls, text) {
 export function initLearn(api) {
   const $ = (id) => document.getElementById(id);
   const ui = {
-    view: $("learnView"), note: $("learnNote"),
+    view: $("learnView"), note: $("learnNote"), tip: $("learnTip"), tipClose: $("learnTipClose"),
     tabs: { cam: $("lTabCam"), mys: $("lTabMys"), hist: $("lTabHist") },
     panes: { cam: $("lPaneCam"), mys: $("lPaneMys"), hist: $("lPaneHist") },
     video: $("learnVideo"), shot: $("learnShot"), go: $("learnGo"), status: $("learnStatus"), result: $("learnResult"),
@@ -112,11 +112,14 @@ export function initLearn(api) {
     }
   }
 
+  ui.tipClose.addEventListener("click", () => { ui.tip.hidden = true; api.store.set("pc_learn_tip_seen", true); });
+
   function enter() {
     active = true;
     refreshLang();
     attachCamera();
     checkHealth();
+    if (!api.store.get("pc_learn_tip_seen", false)) { ui.tip.hidden = false; api.say(T().learnHelp); }
   }
   function leave() {
     active = false;

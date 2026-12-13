@@ -74,6 +74,7 @@
       <section class="panel">
         <div class="result" data-i18n-aria="resultAria" aria-label="Result">
           <div id="total" class="total idle" aria-hidden="true">&mdash;</div>
+          <div id="equation" class="equation" aria-hidden="true"></div>
           <div id="message" class="message" data-i18n="starting">Starting&hellip;</div>
           <!-- Screen reader mode speaks this. In app-voice mode it is silenced (aria-live off). -->
           <div id="live" class="sr-only" aria-live="off" role="status"></div>
@@ -105,6 +106,10 @@
     <!-- Learn: kid-friendly object explorer (see learn.js) -->
     <section id="learnView" class="learn" data-i18n-aria="learnAria" aria-label="Learn" hidden>
       <div id="learnNote" class="banner" role="status" hidden></div>
+      <div id="learnTip" class="banner tip" role="status" hidden>
+        <span data-i18n="learnHelp"></span>
+        <button id="learnTipClose" type="button" class="btn btn-outline" data-i18n="done">Done</button>
+      </div>
 
       <div class="seg" role="tablist" data-i18n-aria="learnTabsAria" aria-label="Learn sections">
         <button id="lTabCam" class="seg-btn" type="button" role="tab" aria-selected="true" aria-controls="lPaneCam" data-i18n="tabCamera">Camera</button>
@@ -146,8 +151,8 @@
 
       <div id="lPaneHist" class="lpane" role="tabpanel" aria-labelledby="lTabHist" hidden>
         <p id="histEmpty" class="note center" data-i18n="histEmpty">Nothing here yet. Objects you identify are saved here.</p>
-        <ul id="histList" class="hist"></ul>
         <button id="histClear" class="btn btn-outline" type="button" data-i18n="histClear">Clear history</button>
+        <ul id="histList" class="hist"></ul>
       </div>
     </section>
 

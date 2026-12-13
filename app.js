@@ -23,7 +23,7 @@ const $ = (id) => document.getElementById(id);
 const el = {
   start: $("start"), startBtn: $("startBtn"), app: $("app"), banner: $("banner"),
   stage: $("stage"), frame: $("frame"), video: $("video"), overlay: $("overlay"),
-  total: $("total"), message: $("message"), meta: $("meta"), live: $("live"),
+  total: $("total"), equation: $("equation"), message: $("message"), meta: $("meta"), live: $("live"),
   tapZone: $("tapZone"), autoNote: $("autoNote"), autoStartToggle: $("autoStartToggle"), repeat: $("repeat"), torch: $("torch"), langBtn: $("langBtn"), helpBtn: $("helpBtn"), modeBtn: $("modeBtn"), undo: $("undo"), clear: $("clear"),
   settingsBtn: $("settingsBtn"), settings: $("settings"), langSelect: $("langSelect"),
   voiceSelect: $("voiceSelect"), themeSelect: $("themeSelect"), autoToggle: $("autoToggle"), boxToggle: $("boxToggle"),
@@ -259,8 +259,11 @@ function setTotal(n) {
     cur.className = "cur";
     cur.textContent = "₱";
     el.total.append(cur, n.toLocaleString("en-PH"));
-    el.total.className = "total";
+    el.total.className = "total bump";
+    void el.total.offsetWidth;   // restart the animation even if the value changed twice in a row
   }
+  // Shows the running sum as a sum, e.g. "100 + 50 = 150": turns one-at-a-time counting into an addition lesson, free from the bill values already tracked.
+  el.equation.textContent = n !== null && tally.stack.length > 1 ? tally.stack.join(" + ") + " = " + n.toLocaleString("en-PH") : "";
 }
 
 function layoutFrame() {

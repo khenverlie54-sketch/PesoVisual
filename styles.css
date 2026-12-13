@@ -105,7 +105,7 @@ button { cursor: pointer; border: 0; background: none; }
   transition: background-color 0.2s var(--ease), transform 0.1s var(--ease);
 }
 .btn:active { transform: scale(0.985); }
-.btn-primary { background: var(--primary); color: var(--on-primary); min-height: 72px; font-size: 1.3rem; }
+.btn-primary { background: linear-gradient(135deg, var(--primary), color-mix(in srgb, var(--primary) 70%, #6c3cff)); color: var(--on-primary); min-height: 72px; font-size: 1.3rem; box-shadow: 0 4px 14px color-mix(in srgb, var(--primary) 35%, transparent); }
 .btn-tonal { background: var(--primary-c); color: var(--on-primary-c); }
 .btn-outline { background: transparent; border: 1px solid var(--outline-strong); }
 .btn-primary:hover { filter: brightness(1.06); }
@@ -173,6 +173,8 @@ button { cursor: pointer; border: 0; background: none; }
   border-radius: var(--r-lg); background: var(--warn-c); color: var(--on-warn-c);
   font-size: 0.95rem; line-height: 1.35;
 }
+.banner.tip { background: var(--primary-c, #d7e6ff); color: var(--on-primary-c, #0a2a5e); display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+.banner.tip .btn { min-height: 36px; padding: 4px 14px; flex: none; }
 
 .layout {
   position: relative;
@@ -243,6 +245,11 @@ button { cursor: pointer; border: 0; background: none; }
 }
 .total.idle { color: var(--outline-strong); font-weight: 400; }
 .total .cur { font-size: 0.5em; font-weight: 400; vertical-align: 0.6em; margin-right: 0.08em; }
+.equation { font-size: 1.1rem; font-variant-numeric: tabular-nums; color: var(--outline-strong); min-height: 1.4em; letter-spacing: 0.02em; }
+.equation:empty { visibility: hidden; }
+@keyframes bump { 0% { transform: scale(1); } 40% { transform: scale(1.08); } 100% { transform: scale(1); } }
+.total.bump { animation: bump 0.3s var(--ease); }
+@media (prefers-reduced-motion: reduce) { .total.bump { animation: none; } }
 
 .message {
   margin-top: 8px; min-height: 2.8em;
@@ -359,6 +366,8 @@ button { cursor: pointer; border: 0; background: none; }
 }
 .tab:hover { background: var(--surface-3); }
 .tab[aria-current="page"] { background: var(--primary-c); color: var(--on-primary-c); }
+.tab[aria-current="page"] svg { transform: scale(1.15); }
+.tab svg { transition: transform 0.2s var(--ease); }
 /* the Money screen already pads its own bottom edge for the notch; the tab bar does that now */
 .app .layout { padding-bottom: 12px; }
 @media (max-height: 520px) { .tab { min-height: 44px; } .tabbar { padding-top: 4px; padding-bottom: max(4px, env(safe-area-inset-bottom)); } }
