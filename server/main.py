@@ -57,6 +57,9 @@ def cfg() -> dict:
         "fb_key": os.getenv("FALLBACK_API_KEY", "").strip(),
         "fb_url": os.getenv("FALLBACK_URL", "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions").strip(),
         "fb_model": os.getenv("FALLBACK_MODEL", "gemini-2.5-flash").strip(),
+        "fb2_key": os.getenv("FALLBACK2_API_KEY", "").strip(),
+        "fb2_url": os.getenv("FALLBACK2_URL", "https://api.mistral.ai/v1/chat/completions").strip(),
+        "fb2_model": os.getenv("FALLBACK2_MODEL", "pixtral-12b-2409").strip(),
         "rate": int(os.getenv("RATE_LIMIT_PER_MIN", "20") or 20),
         "max_bytes": int(float(os.getenv("MAX_IMAGE_MB", "3") or 3) * 1_000_000),
         "trust_proxy": os.getenv("TRUST_PROXY", "0") == "1",
@@ -256,13 +259,16 @@ def check_image(data_url: str, max_bytes: int) -> str:
 # --------------------------------------------------------------------------- Groq
 
 def providers() -> list[dict]:
-    """Groq first, then the optional backup. The backup is any OpenAI-compatible service (Gemini's default address is used when only a key is given)."""
+    """Groq first, then up to two optional backups, tried in order. Each is any OpenAI-compatible service
+    (Gemini's and Mistral's default addresses are used when only a key is given for that slot)."""
     c = cfg()
     out = []
     if c["key"] and not c["key"].startswith("PASTE_"):
         out.append({"name": "groq", "url": GROQ_URL, "key": c["key"], "model": c["model"], "effort": c["effort"]})
     if c["fb_key"]:
         out.append({"name": "backup", "url": c["fb_url"], "key": c["fb_key"], "model": c["fb_model"], "effort": ""})
+    if c["fb2_key"]:
+        out.append({"name": "backup2", "url": c["fb2_url"], "key": c["fb2_key"], "model": c["fb2_model"], "effort": ""})
     return out
 
 
@@ -427,6 +433,7 @@ async def health():
         "ok": True,
         "groq_configured": bool(providers()),   # true when at least one AI provider has a key
         "backup_configured": bool(c["fb_key"]),
+        "backup2_configured": bool(c["fb2_key"]),
         "tts_configured": bool(c["tts_key"] and c["tts_voice"]),
         "model": c["model"],
     }

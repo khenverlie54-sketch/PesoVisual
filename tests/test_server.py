@@ -40,7 +40,7 @@ def groq(content):
 
 @pytest.fixture(autouse=True)
 def env(monkeypatch):
-    for k in ("ELEVENLABS_API_KEY", "ELEVENLABS_VOICE_ID", "FALLBACK_API_KEY"):
+    for k in ("ELEVENLABS_API_KEY", "ELEVENLABS_VOICE_ID", "FALLBACK_API_KEY", "FALLBACK2_API_KEY"):
         monkeypatch.delenv(k, raising=False)
     monkeypatch.setenv("GROQ_API_KEY", "test-key")
     monkeypatch.setenv("RATE_LIMIT_PER_MIN", "1000")
@@ -206,6 +206,28 @@ def test_backup_only_counts_as_configured(monkeypatch):
     monkeypatch.setenv("GROQ_API_KEY", ""); monkeypatch.setenv("FALLBACK_API_KEY", "g")
     d = client.get("/api/health").json()
     assert d["groq_configured"] is True and d["backup_configured"] is True
+
+
+def test_second_backup_used_when_the_first_two_fail(monkeypatch):
+    monkeypatch.setenv("FALLBACK_API_KEY", "gem-key")
+    monkeypatch.setenv("FALLBACK2_API_KEY", "mistral-key")
+    def h(m, url, kw):
+        if "mistral.ai" in url:
+            return groq(json.dumps({"found": True, "name": "Second backup answer"}))
+        return Resp(429, {"error": "x"})
+    Fake.handler = h
+    r = client.post("/api/identify", json={"image": JPEG, "lang": "en"})
+    assert r.status_code == 200 and r.json()["name"] == "Second backup answer"
+    assert len(Fake.calls) == 3
+    assert Fake.calls[-1][2]["headers"]["Authorization"] == "Bearer mistral-key"
+    assert client.get("/api/health").json()["backup2_configured"] is True
+
+
+def test_second_backup_not_called_when_first_succeeds(monkeypatch):
+    monkeypatch.setenv("FALLBACK2_API_KEY", "mistral-key")
+    Fake.handler = lambda m, u, kw: groq(json.dumps({"found": True, "name": "Groq answer"}))
+    client.post("/api/identify", json={"image": JPEG})
+    assert len(Fake.calls) == 1
 
 
 def test_label_names_object_in_the_chosen_language():
