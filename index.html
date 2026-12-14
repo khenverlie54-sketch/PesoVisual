@@ -178,6 +178,9 @@
         <div class="ghead">
           <span id="gRound" class="pill"></span>
           <span id="gStars" class="gstars" aria-live="polite"></span>
+          <button id="gRestart" class="icon-btn" type="button" data-i18n-aria="restartAria" aria-label="Restart">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5V2L8 6l4 4V7c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46A7.93 7.93 0 0 0 20 13c0-4.42-3.58-8-8-8zm-6 8c0-1.01.25-1.97.7-2.8L5.24 8.74A7.93 7.93 0 0 0 4 13c0 4.42 3.58 8 8 8v3l4-4-4-4v3c-3.31 0-6-2.69-6-6z"/></svg>
+          </button>
         </div>
         <div class="gtarget">
           <span id="gEmoji" class="lemoji" aria-hidden="true"></span>
@@ -316,6 +319,13 @@
         <select id="voiceSelect">
           <option value="app" data-i18n="appVoice">App voice</option>
           <option value="reader" data-i18n="readerVoice">My screen reader</option>
+        </select>
+      </label>
+
+      <label class="field">
+        <span data-i18n="phoneVoiceLabel">Phone voice</span>
+        <select id="phoneVoiceSelect">
+          <option value="" data-i18n="phoneVoiceAuto">Automatic</option>
         </select>
       </label>
 

@@ -57,7 +57,7 @@ export function initGame(api) {
     startBtn: $("gStartBtn"), custom: $("gCustom"), customBtn: $("gCustomBtn"),
     round: $("gRound"), stars: $("gStars"), emoji: $("gEmoji"), name: $("gName"),
     video: $("gameVideo"), shot: $("gameShot"), check: $("gCheck"), skip: $("gSkip"), status: $("gStatus"), next: $("gNext"),
-    endText: $("gEndText"), endStars: $("gEndStars"), again: $("gAgain"),
+    endText: $("gEndText"), endStars: $("gEndStars"), again: $("gAgain"), restart: $("gRestart"),
   };
   const lang = () => (api.getLang() === "fil" ? "fil" : "en");
   const T = (k, v) => tr(lang(), k, v);
@@ -139,7 +139,9 @@ export function initGame(api) {
     advance();
   });
   ui.next.addEventListener("click", advance);
-  ui.again.addEventListener("click", () => { game = null; ui.custom.value = ""; ui.customBtn.disabled = true; show("start"); api.say(T("gameHelp")); });
+  function toStart() { game = null; ui.custom.value = ""; ui.customBtn.disabled = true; show("start"); api.say(T("gameHelp")); }
+  ui.again.addEventListener("click", toStart);
+  ui.restart.addEventListener("click", toStart);
 
   ui.check.addEventListener("click", async () => {
     if (busy || !game || game.answered) return;

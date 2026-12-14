@@ -162,13 +162,17 @@ export function initLearn(api) {
     api.store.set(HISTORY_KEY, list);
     return entry.id;
   }
+  function removeHistoryItem(id) {
+    api.store.set(HISTORY_KEY, loadHistory().filter((e) => e.id !== id));
+    renderHistory();
+  }
   function renderHistory() {
     const t = T();
     const list = loadHistory();
     ui.histEmpty.hidden = list.length > 0;
     ui.histClear.hidden = list.length === 0;
     ui.histList.replaceChildren(...list.map((e) => {
-      const li = h("li");
+      const li = h("li", "hist-row");
       const b = h("button", "hist-item");
       b.type = "button";
       if (e.thumb) { const im = h("img"); im.src = e.thumb; im.alt = ""; b.append(im); } else b.append(h("span", "hist-emoji", e.emoji || "❓"));
@@ -178,7 +182,12 @@ export function initLearn(api) {
       txt.append(h("span", "note", `${e.kind === "mystery" ? t.badgeMystery : e.kind === "game" ? t.badgeGame : t.badgeCamera} · ${when}`));
       b.append(txt);
       b.addEventListener("click", () => openDetail(e));
-      li.append(b);
+      const del = h("button", "icon-btn hist-del");
+      del.type = "button";
+      del.setAttribute("aria-label", t.histRemoveAria);
+      del.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>';
+      del.addEventListener("click", (ev) => { ev.stopPropagation(); removeHistoryItem(e.id); });
+      li.append(b, del);
       return li;
     }));
   }

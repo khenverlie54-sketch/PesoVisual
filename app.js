@@ -26,7 +26,7 @@ const el = {
   total: $("total"), equation: $("equation"), message: $("message"), meta: $("meta"), live: $("live"),
   tapZone: $("tapZone"), autoNote: $("autoNote"), autoStartToggle: $("autoStartToggle"), repeat: $("repeat"), torch: $("torch"), langBtn: $("langBtn"), helpBtn: $("helpBtn"), modeBtn: $("modeBtn"), undo: $("undo"), clear: $("clear"),
   settingsBtn: $("settingsBtn"), settings: $("settings"), langSelect: $("langSelect"),
-  voiceSelect: $("voiceSelect"), themeSelect: $("themeSelect"), autoToggle: $("autoToggle"), boxToggle: $("boxToggle"),
+  voiceSelect: $("voiceSelect"), phoneVoiceSelect: $("phoneVoiceSelect"), themeSelect: $("themeSelect"), autoToggle: $("autoToggle"), boxToggle: $("boxToggle"),
   exportBtn: $("exportBtn"), clearBtn: $("clearBtn"), logInfo: $("logInfo"),
   ver: $("ver"), ttsSelect: $("ttsSelect"), testVoice: $("testVoice"), voiceInfo: $("voiceInfo"),
   consent: $("consent"), consentYes: $("consentYes"), consentNo: $("consentNo"), gameView: $("gameView"), tabGame: $("tabGame"), huntView: $("huntView"), tabHunt: $("tabHunt"),
@@ -41,6 +41,7 @@ const store = {
 const settings = {
   lang: store.get("pc_lang", "fil"),
   voice: store.get("pc_voice", "app"),   // "app" | "reader"
+  voiceName: store.get("pc_voice_name", ""),   // a specific phone voice name, or "" to pick automatically
   auto: store.get("pc_auto", true),
   autostart: store.get("pc_autostart", true),   // count down on the start screen and start by itself
   boxes: store.get("pc_boxes", true),
@@ -102,6 +103,10 @@ if (window.speechSynthesis) {
 function pickVoice() {
   const prefs = STRINGS[settings.lang].speechLang;
   const match = (x, want) => x.lang.toLowerCase().replace("_", "-").startsWith(want);
+  if (settings.voiceName) {
+    const chosen = voices.find((x) => x.name === settings.voiceName);
+    if (chosen && prefs.some((p) => match(chosen, p.toLowerCase()))) return chosen;
+  }
   for (const p of prefs) {
     const want = p.toLowerCase();
     // A voice saved on the phone works offline. Online-only voices go silent without internet, so try those last.
@@ -109,6 +114,14 @@ function pickVoice() {
     if (v) return v;
   }
   return null;
+}
+
+// Respelling to help an English voice say Filipino words right when no Filipino voice is installed.
+// This is not real phonetics (that needs an actual pronunciation dictionary) -- just the handful of very
+// common words an English engine gets obviously wrong, since it has no vowel pattern it recognizes for them.
+const FIL_RESPELL = { mga: "manga", ng: "nang" };
+function respellForEnglishVoice(text) {
+  return text.replace(/\b[A-Za-z]+\b/g, (w) => FIL_RESPELL[w.toLowerCase()] || w);
 }
 
 let lastClips = null;   // the recorded-clip version of lastSpoken (or null)
@@ -217,8 +230,10 @@ function speakWithVoice(text, attempt, onDone) {
   if (busy) synth.cancel();
   if (synth.paused) synth.resume();
   speakTimer = setTimeout(() => {
-    const u = new SpeechSynthesisUtterance(text);
     const v = pickVoice();
+    // No Filipino/Tagalog voice is speaking this: an English voice is about to read Filipino text literally.
+    const noFilVoice = settings.lang === "fil" && !(v && /^(fil|tl)/i.test(v.lang));
+    const u = new SpeechSynthesisUtterance(noFilVoice ? respellForEnglishVoice(text) : text);
     if (v) { u.voice = v; u.lang = v.lang; } else { u.lang = STRINGS[settings.lang].speechLang[0]; }
     u.rate = 0.95;
     let started = false;
@@ -863,7 +878,20 @@ function updateVoiceInfo() {
   if (!fil && settings.lang === "fil") bits.push(T("voiceTip"));
   bits.push(T(ttsAvailable ? "naturalReady" : "naturalOff"));
   el.voiceInfo.textContent = bits.join(" ");
+  populateVoiceSelect();
 }
+// Lets the person pick which installed phone voice reads the current language, instead of whichever one
+// the browser happens to default to (often the only English voice on the device, however it sounds).
+function populateVoiceSelect() {
+  const prefs = STRINGS[settings.lang].speechLang;
+  const match = (x, want) => x.lang.toLowerCase().replace("_", "-").startsWith(want);
+  const matches = voices.filter((x) => prefs.some((p) => match(x, p.toLowerCase())));
+  const current = settings.voiceName;
+  el.phoneVoiceSelect.replaceChildren(new Option(T("phoneVoiceAuto"), ""));
+  for (const v of matches) el.phoneVoiceSelect.append(new Option(v.name, v.name));
+  el.phoneVoiceSelect.value = matches.some((v) => v.name === current) ? current : "";
+}
+el.phoneVoiceSelect.addEventListener("change", () => { settings.voiceName = el.phoneVoiceSelect.value; store.set("pc_voice_name", settings.voiceName); });
 el.ttsSelect.addEventListener("change", () => { settings.tts = el.ttsSelect.value; store.set("pc_tts", settings.tts); });
 el.testVoice.addEventListener("click", () => sayAI(T("testSpeech")));
 if (window.speechSynthesis) speechSynthesis.addEventListener("voiceschanged", updateVoiceInfo);
