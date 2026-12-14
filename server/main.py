@@ -25,6 +25,7 @@ from collections import defaultdict, deque
 from pathlib import Path
 
 import httpx
+from contextlib import asynccontextmanager
 from dotenv import load_dotenv
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -43,6 +44,24 @@ mimetypes.add_type("application/wasm", ".wasm")
 mimetypes.add_type("application/manifest+json", ".webmanifest")
 
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
+
+# One pooled client, reused by every outgoing call (Groq/backups, Wikipedia, ElevenLabs) instead of opening a
+# fresh connection each time. Tests replace this with a Fake client, so the type stays loose (httpx.AsyncClient-like).
+http: httpx.AsyncClient | None = None
+
+
+def get_client() -> httpx.AsyncClient:
+    global http
+    if http is None:
+        http = httpx.AsyncClient()
+    return http
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    yield
+    if http is not None:
+        await http.aclose()
 
 
 def cfg() -> dict:
@@ -289,12 +308,13 @@ async def call_one(p: dict, system: str, user_text: str, data_url: str, max_toke
     if p["effort"]:
         body["reasoning_effort"] = p["effort"]
     headers = {"Authorization": f"Bearer {p['key']}", "Content-Type": "application/json"}
+    timeout = httpx.Timeout(45.0, connect=10.0)
     try:
-        async with httpx.AsyncClient(timeout=httpx.Timeout(45.0, connect=10.0)) as client:
-            r = await client.post(p["url"], headers=headers, json=body)
-            if r.status_code == 400 and "reasoning_effort" in body and "reasoning" in r.text.lower():
-                body.pop("reasoning_effort")   # this model does not take the setting: retry without it
-                r = await client.post(p["url"], headers=headers, json=body)
+        client = get_client()
+        r = await client.post(p["url"], headers=headers, json=body, timeout=timeout)
+        if r.status_code == 400 and "reasoning_effort" in body and "reasoning" in r.text.lower():
+            body.pop("reasoning_effort")   # this model does not take the setting: retry without it
+            r = await client.post(p["url"], headers=headers, json=body, timeout=timeout)
     except httpx.TimeoutException:
         raise ApiError(504, "timeout", "That took too long. Please try again.")
     except httpx.HTTPError:
@@ -360,10 +380,10 @@ def client_ip(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
-def rate_limit(request: Request, bucket: str = "ai") -> None:
+def rate_limit(request: Request, bucket: str = "ai", c: dict | None = None) -> None:
     """Per-visitor limit. Voice has its own bucket so reading an answer aloud never uses up the photo allowance.
     NOTE: on Vercel every serverless instance has its own memory, so this is a soft limit. Real protection is Groq's own limit."""
-    limit, now = cfg()["rate"], time.monotonic()
+    limit, now = (c or cfg())["rate"], time.monotonic()
     if bucket == "voice":
         limit *= 3
     q = _hits[bucket + ":" + client_ip(request)]
@@ -377,18 +397,18 @@ def rate_limit(request: Request, bucket: str = "ai") -> None:
             _hits.pop(k, None)
 
 
-def check_size(request: Request) -> None:
+def check_size(request: Request, c: dict | None = None) -> None:
     try:
         n = int(request.headers.get("content-length") or 0)
     except ValueError:
         n = 0
-    if n > cfg()["max_bytes"] * 2:
+    if n > (c or cfg())["max_bytes"] * 2:
         raise ApiError(413, "big_photo", "That photo is too big. Try a smaller one.")
 
 
 # --------------------------------------------------------------------------- app
 
-app = FastAPI(title="Tuklasin helper", docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI(title="Tuklasin helper", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 
 _origins = cfg()["origins"]
 if _origins:
@@ -441,9 +461,10 @@ async def health():
 
 @app.post("/api/identify")
 async def identify(body: ImageIn, request: Request):
-    check_size(request)
-    rate_limit(request)
-    img = check_image(body.image, cfg()["max_bytes"])
+    c = cfg()
+    check_size(request, c)
+    rate_limit(request, c=c)
+    img = check_image(body.image, c["max_bytes"])
     system = IDENTIFY_PROMPT.format(language=lang_of(body.lang), unknown=UNKNOWN[lang_key(body.lang)])
     data = await call_groq(system, "What is the main object in this photo? Answer with the JSON.", img)
     return normalize(data, explore=False)
@@ -451,9 +472,10 @@ async def identify(body: ImageIn, request: Request):
 
 @app.post("/api/explore")
 async def explore(body: ImageIn, request: Request):
-    check_size(request)
-    rate_limit(request)
-    img = check_image(body.image, cfg()["max_bytes"])
+    c = cfg()
+    check_size(request, c)
+    rate_limit(request, c=c)
+    img = check_image(body.image, c["max_bytes"])
     system = EXPLORE_PROMPT.format(language=lang_of(body.lang), unknown=UNKNOWN[lang_key(body.lang)])
     note = ok_text(body.note, 400)
     text = "Work out what this unfamiliar object is. Answer with the JSON."
@@ -492,9 +514,10 @@ class LabelIn(BaseModel):
 @app.post("/api/label")
 async def label(body: LabelIn, request: Request):
     """Name the object a player photographed, so the seeker's camera can be checked against it later."""
-    check_size(request)
-    rate_limit(request)
-    img = check_image(body.image, cfg()["max_bytes"])
+    c = cfg()
+    check_size(request, c)
+    rate_limit(request, c=c)
+    img = check_image(body.image, c["max_bytes"])
     d = await call_groq(LABEL_PROMPT.format(language=lang_of(body.lang)), "What is the object? Answer with the JSON.", img, max_tokens=250)
     name = clean_target(ok_text(d.get("name"), 40))
     return {"found": bool(name) and d.get("found") is not False, "name": name, "description": clean_target(ok_text(d.get("description"), 120))[:120]}
@@ -515,9 +538,10 @@ def clean_target(v: str) -> str:
 
 @app.post("/api/check")
 async def check(body: CheckIn, request: Request):
-    check_size(request)
-    rate_limit(request)
-    img = check_image(body.image, cfg()["max_bytes"])
+    c = cfg()
+    check_size(request, c)
+    rate_limit(request, c=c)
+    img = check_image(body.image, c["max_bytes"])
     target = clean_target(body.target)[:40]
     if len(target) < 2:
         raise ApiError(400, "generic", "Please give the item to find.")
@@ -542,8 +566,10 @@ async def wiki_search(q: str, lang: str) -> dict:
         "prop": "extracts|info", "exintro": 1, "explaintext": 1, "exsentences": 3, "inprop": "url", "redirects": 1,
     }
     try:
-        async with httpx.AsyncClient(timeout=10.0, headers={"User-Agent": "TuklasinLearn/1.0 (school project)"}) as client:
-            r = await client.get(wiki_api(lang), params=params)
+        r = await get_client().get(
+            wiki_api(lang), params=params, timeout=10.0,
+            headers={"User-Agent": "TuklasinLearn/1.0 (school project)"},
+        )
         pages = (r.json().get("query") or {}).get("pages") or {}
     except (httpx.HTTPError, ValueError):
         return {"found": False}
@@ -593,12 +619,14 @@ async def speak(body: SpeakIn, request: Request):
         raise ApiError(400, "generic", "Nothing to say.")
     url = f"https://api.elevenlabs.io/v1/text-to-speech/{c['tts_voice']}?output_format=mp3_44100_64"
     payload = {"text": text, "model_id": c["tts_model"], "language_code": "fil" if body.lang == "fil" else "en"}
+    headers = {"xi-api-key": c["tts_key"], "Content-Type": "application/json", "Accept": "audio/mpeg"}
+    timeout = httpx.Timeout(30.0, connect=10.0)
     try:
-        async with httpx.AsyncClient(timeout=httpx.Timeout(30.0, connect=10.0)) as client:
-            r = await client.post(url, headers={"xi-api-key": c["tts_key"], "Content-Type": "application/json", "Accept": "audio/mpeg"}, json=payload)
-            if r.status_code == 400 and "language_code" in payload:   # some models do not take a language code: retry without it
-                payload.pop("language_code")
-                r = await client.post(url, headers={"xi-api-key": c["tts_key"], "Content-Type": "application/json", "Accept": "audio/mpeg"}, json=payload)
+        client = get_client()
+        r = await client.post(url, headers=headers, json=payload, timeout=timeout)
+        if r.status_code == 400 and "language_code" in payload:   # some models do not take a language code: retry without it
+            payload.pop("language_code")
+            r = await client.post(url, headers=headers, json=payload, timeout=timeout)
     except httpx.TimeoutException:
         raise ApiError(504, "timeout", "The voice took too long.")
     except httpx.HTTPError:

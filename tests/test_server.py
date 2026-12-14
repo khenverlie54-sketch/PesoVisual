@@ -46,6 +46,7 @@ def env(monkeypatch):
     monkeypatch.setenv("RATE_LIMIT_PER_MIN", "1000")
     monkeypatch.setattr(main.httpx, "AsyncClient", Fake)
     Fake.calls = []
+    main.http = None   # drop the pooled client so each test gets a fresh Fake
     main._hits.clear()
     main._cache.clear()
     return None
