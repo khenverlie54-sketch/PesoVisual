@@ -1,34 +1,36 @@
-/* Tuklasin interface — "field journal" look: a pocket explorer's notebook, not a generic app shell.
-   Warm cream paper, deep lagoon-teal ink, coral and marigold for the things worth noticing.
+/* Tuklasin interface — "digital playground" look: a pastel cartoon sticker-book, not a flat app shell.
+   Coral pink, sky blue, mint green, lavender and pastel yellow on warm cream, with offset "sticker"
+   cards, a hand-drawn squiggle and sparkle, and a little asymmetry so nothing feels too lined-up.
    All sizes flex with the screen: phone portrait, phone landscape, tablet, desktop. */
 
 :root {
   color-scheme: light dark;
 
-  --bg: #fbf3e3;
-  --surface: #fffdf8;
-  --surface-2: #f3e6cb;
-  --surface-3: #e9d5a9;
-  --outline: #e3cd9c;
-  --outline-strong: #b4904f;
+  --bg: #fffaf0;
+  --surface: #ffffff;
+  --surface-2: #fff1d6;
+  --surface-3: #ffe6b3;
+  --outline: #e4d9f2;
+  --outline-strong: #b9a4de;
 
-  --text: #1c2e2a;
-  --text-2: #5f6f68;
+  --text: #3a2e4d;
+  --text-2: #7a6b93;
 
-  --primary: #0f6e66;
-  --primary-press: #0a4d47;
-  --on-primary: #fffdf8;
-  --primary-c: #d9ece8;
-  --on-primary-c: #0a4d47;
+  --primary: #f2617b;
+  --primary-press: #d8415d;
+  --on-primary: #ffffff;
+  --primary-c: #ffd9e2;
+  --on-primary-c: #b23252;
   --focus: #2f8fd1;
 
-  --accent: #f2542d;
-  --accent-c: #fbe0d6;
-  --on-accent-c: #9c3b1e;
+  --accent: #2fbf8f;
+  --accent-c: #cdf3e3;
+  --on-accent-c: #15785a;
+  --spark: #ffd166;
 
-  --ok: #1e8f65;
-  --warn-c: #fbe7c8;
-  --on-warn-c: #8a4b12;
+  --ok: #2fbf8f;
+  --warn-c: #ffeab0;
+  --on-warn-c: #8a6400;
 
   --font: "Nunito", "Google Sans", Roboto, "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
   --font-display: "Baloo 2", var(--font);
@@ -39,49 +41,51 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0e201c;
-    --surface: #16322b;
-    --surface-2: #1c3b33;
-    --surface-3: #27493f;
-    --outline: #335349;
-    --outline-strong: #557c6c;
-    --text: #f3ead9;
-    --text-2: #b2c4bb;
-    --primary: #4fd6c4;
-    --primary-press: #2fae9c;
-    --on-primary: #06201c;
-    --primary-c: #1d3f38;
-    --on-primary-c: #8ee9d8;
-    --focus: #6cbcf2;
-    --accent: #ff8b63;
-    --accent-c: #3d281e;
-    --on-accent-c: #ffb79a;
-    --ok: #6fd19a;
-    --warn-c: #3e2e12;
-    --on-warn-c: #f4c77b;
+    --bg: #241b36;
+    --surface: #2f2347;
+    --surface-2: #3a2b57;
+    --surface-3: #453566;
+    --outline: #4e3c73;
+    --outline-strong: #7360a0;
+    --text: #f5efff;
+    --text-2: #c6b8e8;
+    --primary: #ff86a0;
+    --primary-press: #e8637f;
+    --on-primary: #2b0e18;
+    --primary-c: #4a2435;
+    --on-primary-c: #ffb9c9;
+    --focus: #6cc1ff;
+    --accent: #4fe3b5;
+    --accent-c: #1e4538;
+    --on-accent-c: #8ff4d2;
+    --spark: #ffe08a;
+    --ok: #4fe3b5;
+    --warn-c: #4a3a14;
+    --on-warn-c: #ffd98a;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0e201c;
-  --surface: #16322b;
-  --surface-2: #1c3b33;
-  --surface-3: #27493f;
-  --outline: #335349;
-  --outline-strong: #557c6c;
-  --text: #f3ead9;
-  --text-2: #b2c4bb;
-  --primary: #4fd6c4;
-  --primary-press: #2fae9c;
-  --on-primary: #06201c;
-  --primary-c: #1d3f38;
-  --on-primary-c: #8ee9d8;
-  --focus: #6cbcf2;
-  --accent: #ff8b63;
-  --accent-c: #3d281e;
-  --on-accent-c: #ffb79a;
-  --ok: #6fd19a;
-  --warn-c: #3e2e12;
-  --on-warn-c: #f4c77b;
+  --bg: #241b36;
+  --surface: #2f2347;
+  --surface-2: #3a2b57;
+  --surface-3: #453566;
+  --outline: #4e3c73;
+  --outline-strong: #7360a0;
+  --text: #f5efff;
+  --text-2: #c6b8e8;
+  --primary: #ff86a0;
+  --primary-press: #e8637f;
+  --on-primary: #2b0e18;
+  --primary-c: #4a2435;
+  --on-primary-c: #ffb9c9;
+  --focus: #6cc1ff;
+  --accent: #4fe3b5;
+  --accent-c: #1e4538;
+  --on-accent-c: #8ff4d2;
+  --spark: #ffe08a;
+  --ok: #4fe3b5;
+  --warn-c: #4a3a14;
+  --on-warn-c: #ffd98a;
 }
 
 @media (prefers-contrast: more) {
@@ -91,11 +95,11 @@
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; overflow-x: hidden; }
 body {
-  /* Warm paper: a faint dot-grain texture plus one soft glow, instead of a flat color or cartoon blobs. */
+  /* A few soft pastel blobs placed off-center (not mirrored) instead of a flat color. */
   background-image:
-    radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--outline-strong) 35%, transparent) 1px, transparent 0),
-    radial-gradient(60vmax 60vmax at 100% 0%, color-mix(in srgb, var(--primary) 10%, transparent), transparent 70%);
-  background-size: 22px 22px, 100% 100%;
+    radial-gradient(42vmax 42vmax at 0% 0%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
+    radial-gradient(30vmax 30vmax at 100% 20%, color-mix(in srgb, var(--primary) 14%, transparent), transparent 70%),
+    radial-gradient(34vmax 34vmax at 85% 100%, color-mix(in srgb, var(--outline-strong) 16%, transparent), transparent 70%);
   background-color: var(--bg);
   background-attachment: fixed;
   color: var(--text);
@@ -118,22 +122,23 @@ button { cursor: pointer; border: 0; background: none; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 
 /* ---------- Buttons ---------- */
-/* A friendly "rubber stamp" button: solid fill, a lower edge that flattens on press. */
+/* A pill-shaped sticker button: its own colored outline, a lower edge that flattens on press. */
 .btn {
   display: flex; align-items: center; justify-content: center; gap: 12px;
   width: 100%; min-height: 56px; padding: 0 24px;
   border-radius: 999px; font-weight: 700; font-size: 1.05rem; font-family: var(--font-display);
-  border: 0;
+  border: 2.5px solid transparent;
   transition: transform 0.08s var(--ease), box-shadow 0.08s var(--ease), filter 0.15s var(--ease);
 }
 .btn-primary {
   background: var(--primary); color: var(--on-primary); min-height: 72px; font-size: 1.25rem;
+  border-color: var(--primary-press);
   box-shadow: 0 5px 0 var(--primary-press);
 }
 .btn-primary:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--primary-press); }
-.btn-tonal { background: var(--primary-c); color: var(--on-primary-c); box-shadow: 0 4px 0 color-mix(in srgb, var(--primary-c) 55%, var(--outline-strong)); }
-.btn-tonal:active { transform: translateY(3px); box-shadow: 0 1px 0 color-mix(in srgb, var(--primary-c) 55%, var(--outline-strong)); }
-.btn-outline { background: var(--surface); color: var(--text); border: 2px solid var(--outline-strong); box-shadow: 0 3px 0 var(--outline-strong); }
+.btn-tonal { background: var(--accent-c); color: var(--on-accent-c); border-color: color-mix(in srgb, var(--accent-c) 40%, var(--on-accent-c)); box-shadow: 0 4px 0 color-mix(in srgb, var(--accent-c) 40%, var(--on-accent-c)); }
+.btn-tonal:active { transform: translateY(3px); box-shadow: 0 1px 0 color-mix(in srgb, var(--accent-c) 40%, var(--on-accent-c)); }
+.btn-outline { background: var(--surface); color: var(--text); border-color: var(--outline-strong); box-shadow: 0 3px 0 var(--outline-strong); }
 .btn-outline:active { transform: translateY(3px); box-shadow: 0 0 0 var(--outline-strong); }
 .btn-primary:hover { filter: brightness(1.06); }
 .btn-tonal:hover, .btn-outline:hover { filter: brightness(0.97); }
@@ -142,18 +147,18 @@ button { cursor: pointer; border: 0; background: none; }
 .icon-btn {
   width: 48px; height: 48px; border-radius: 50%;
   display: grid; place-items: center; color: var(--text-2);
-  border: 2px solid var(--outline); background: var(--surface);
+  border: 2.5px solid var(--outline); background: var(--surface);
   transition: background-color 0.2s var(--ease), border-color 0.2s var(--ease), transform 0.15s var(--ease);
 }
-.icon-btn:hover { background: var(--surface-3); border-color: var(--outline-strong); transform: scale(1.06); }
+.icon-btn:hover { background: var(--surface-3); border-color: var(--outline-strong); transform: rotate(-10deg) scale(1.05); }
 
 .chip {
   min-width: 48px; min-height: 40px; padding: 0 16px; border-radius: 999px;
-  border: 2px solid var(--outline); font-weight: 600; color: var(--text-2);
+  border: 2.5px solid var(--outline); font-weight: 600; color: var(--text-2);
   transition: background-color 0.2s var(--ease), border-color 0.2s var(--ease), color 0.2s var(--ease);
 }
 .chip:hover { background: var(--surface-3); }
-.chip[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); border-color: transparent; }
+.chip[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); border-color: var(--primary-press); }
 
 .logo { display: block; flex: none; width: 36px; height: 36px; border-radius: 22%; object-fit: cover; }
 .logo-lg { width: 88px; height: 88px; animation: settle-in 0.5s var(--ease); }
@@ -162,33 +167,55 @@ button { cursor: pointer; border: 0; background: none; }
 
 /* ---------- Start screen ---------- */
 .start {
-  min-height: 100dvh; max-width: 440px; margin: 0 auto;
+  position: relative; min-height: 100dvh; max-width: 440px; margin: 0 auto;
   padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 20px; text-align: center;
 }
-.start h1 { margin: 0; font-size: clamp(2.2rem, 8vw, 3rem); font-weight: 800; letter-spacing: -0.01em; font-family: var(--font-display); color: var(--primary); }
+/* A little floating sparkle near the logo and a scatter of confetti dots near the bottom — on purpose
+   asymmetric (one top-right, one bottom-left) rather than mirrored, so the page feels hand-placed. */
+.start::before {
+  content: ""; position: absolute; top: 14px; left: 61%; width: 26px; height: 26px; pointer-events: none;
+  background: var(--spark);
+  clip-path: polygon(50% 0%, 61% 35%, 100% 50%, 61% 65%, 50% 100%, 39% 65%, 0% 50%, 39% 35%);
+  animation: spark-spin 7s linear infinite;
+}
+@keyframes spark-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .start::before { animation: none; } }
+.start::after {
+  content: ""; position: absolute; left: 10%; bottom: 8%; width: 70px; height: 34px; pointer-events: none;
+  background-image: radial-gradient(circle, var(--accent) 5px, transparent 6px), radial-gradient(circle, var(--primary) 4px, transparent 5px), radial-gradient(circle, var(--outline-strong) 3.5px, transparent 4.5px);
+  background-position: 0 50%, 26px 10%, 46px 60%; background-repeat: no-repeat;
+  opacity: 0.8;
+}
+.start h1 { position: relative; display: inline-block; margin: 0; font-size: clamp(2.2rem, 8vw, 3rem); font-weight: 800; letter-spacing: -0.01em; font-family: var(--font-display); color: var(--primary); }
+/* A hand-drawn squiggle under the title instead of a plain underline. */
+.start h1::after {
+  content: ""; position: absolute; left: 2%; right: 2%; bottom: -10px; height: 10px; pointer-events: none;
+  background: var(--accent);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 20'%3E%3Cpath d='M0 10 Q 15 0 30 10 T 60 10 T 90 10 T 120 10 T 150 10 T 180 10 T 210 10' stroke='%23000' stroke-width='8' fill='none'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 20'%3E%3Cpath d='M0 10 Q 15 0 30 10 T 60 10 T 90 10 T 120 10 T 150 10 T 180 10 T 210 10' stroke='%23000' stroke-width='8' fill='none'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
 .lead { margin: 0; font-size: 1.25rem; line-height: 1.45; color: var(--text-2); max-width: 28ch; }
 .start .btn { margin-top: 8px; }
 .auto-note { margin: 0; min-height: 1.4em; font-size: 1.05rem; color: var(--text-2); }
 .start { cursor: pointer; }
-/* The tip card gets the signature "page corner" fold: this is the one card allowed a flourish. */
+/* The tip card is a "sticker": a mint backing card peeks out from behind the rotated white card. */
 .tips {
-  list-style: none; margin: 4px 0 0; padding: 20px 22px; width: 100%;
-  background: var(--surface); border: 1px solid var(--outline); border-radius: var(--r-lg) var(--r-lg) var(--r-lg) 4px;
-  box-shadow: 0 2px 0 var(--outline), 4px 4px 0 -2px var(--surface), 0 10px 24px -14px rgba(0, 0, 0, 0.35);
-  position: relative; overflow: hidden;
+  position: relative; list-style: none; margin: 4px 0 0; padding: 20px 22px; width: 100%;
+  background: var(--surface); border: 2.5px solid var(--outline-strong); border-radius: var(--r-lg);
+  transform: rotate(-1.1deg);
+  box-shadow: 0 10px 24px -14px rgba(58, 46, 77, 0.35);
   display: grid; gap: 12px; text-align: left; font-size: 1rem; line-height: 1.4;
 }
-.tips::after {
-  content: ""; position: absolute; width: 26px; height: 26px; right: 0; bottom: 0;
-  background: linear-gradient(135deg, transparent 50%, var(--surface-2) 50%);
-  border-top: 1px solid var(--outline); border-left: 1px solid var(--outline);
+.tips::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: var(--r-lg);
+  background: var(--accent-c); transform: rotate(2.4deg) translate(5px, 7px);
 }
 .tips li { padding-left: 24px; position: relative; }
 .tips li::before {
   content: ""; position: absolute; left: 0; top: 0.55em; width: 9px; height: 9px;
-  border-radius: 50%; background: var(--accent);
+  border-radius: 50%; background: var(--primary);
 }
 .note { margin: 0; font-size: 0.9rem; line-height: 1.4; color: var(--text-2); }
 
@@ -204,7 +231,7 @@ button { cursor: pointer; border: 0; background: none; }
   min-height: 64px; padding: 0 8px 0 16px; flex: none;
 }
 .brand { display: flex; align-items: center; gap: 12px; }
-.brand-name { font-size: 1.3rem; font-weight: 800; font-family: var(--font-display); }
+.brand-name { font-size: 1.3rem; font-weight: 800; font-family: var(--font-display); color: var(--primary); }
 .appbar-actions { display: flex; align-items: center; gap: 4px; }
 
 .banner {
@@ -212,7 +239,7 @@ button { cursor: pointer; border: 0; background: none; }
   border-radius: var(--r-lg); background: var(--warn-c); color: var(--on-warn-c);
   font-size: 0.95rem; line-height: 1.35;
 }
-.banner.tip { background: var(--primary-c); color: var(--on-primary-c); display: flex; flex-wrap: wrap; align-items: center; gap: 10px; justify-content: space-between; }
+.banner.tip { background: var(--accent-c); color: var(--on-accent-c); display: flex; flex-wrap: wrap; align-items: center; gap: 10px; justify-content: space-between; }
 .banner.tip .btn { min-height: 36px; padding: 4px 14px; flex: none; width: auto; margin-left: auto; }
 
 .layout {
@@ -260,30 +287,28 @@ button { cursor: pointer; border: 0; background: none; }
   position: absolute; left: 50%; top: 14px; transform: translateX(-50%);
   max-width: calc(100% - 72px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   padding: 6px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 500;
-  background: rgba(20, 28, 25, 0.72); color: #fff;
+  background: rgba(40, 24, 54, 0.72); color: #fff;
   -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
 }
 .meta-pill:empty { display: none; }
 /* ?debug=1: let the long timing text wrap instead of being cut off */
 .debug .meta-pill { position: absolute; z-index: 3; width: calc(100% - 16px); max-width: none; pointer-events: auto; white-space: pre-line; overflow: visible; overflow-wrap: anywhere; text-align: center; border-radius: 14px; line-height: 1.35; font-size: 0.72rem; }
 
-/* Result: the other card that earns the page-corner fold, since it's the answer the player came for. */
+/* Result: the other "sticker" card — a pastel-yellow backing peeks out behind it. */
 .panel { flex: none; display: flex; flex-direction: column; gap: 12px; }
 .result {
-  background: var(--surface); border: 1px solid var(--outline); border-radius: var(--r-xl) var(--r-xl) 4px var(--r-xl);
-  box-shadow: 4px 4px 0 -2px var(--surface), 0 10px 28px -16px rgba(0, 0, 0, 0.35);
+  position: relative; background: var(--surface); border: 2.5px solid var(--outline-strong); border-radius: var(--r-xl);
+  transform: rotate(0.9deg);
+  box-shadow: 0 10px 28px -16px rgba(58, 46, 77, 0.35);
   padding: clamp(14px, 3vh, 28px) 20px;
-  text-align: center; position: relative;
+  text-align: center;
   transition: background-color 0.25s var(--ease), border-color 0.25s var(--ease);
 }
-.result::after {
-  content: ""; position: absolute; width: 28px; height: 28px; right: 0; bottom: 0;
-  background: linear-gradient(135deg, transparent 50%, var(--surface-2) 50%);
-  border-top: 1px solid var(--outline); border-left: 1px solid var(--outline);
-  border-top-left-radius: 2px;
+.result::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: var(--r-xl);
+  background: var(--warn-c); transform: rotate(-2deg) translate(-5px, 6px);
 }
 .result:has(.message.guide) { background: var(--warn-c); border-color: transparent; }
-.result:has(.message.guide)::after { background: linear-gradient(135deg, transparent 50%, color-mix(in srgb, var(--warn-c) 70%, black) 50%); border-color: transparent; }
 
 .total {
   font-size: clamp(3rem, 7vw + 1rem, 6rem); font-family: var(--font-display);
@@ -316,14 +341,14 @@ button { cursor: pointer; border: 0; background: none; }
   border: 0; border-radius: var(--r-xl);
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
 }
-.settings::backdrop { background: rgba(14, 32, 28, 0.55); }
+.settings::backdrop { background: rgba(36, 27, 54, 0.55); }
 .sheet { padding: 24px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .sheet > * { min-width: 0; }
-.sheet h2 { margin: 0 0 12px; font-size: 1.5rem; font-weight: 800; font-family: var(--font-display); }
+.sheet h2 { margin: 0 0 12px; font-size: 1.5rem; font-weight: 800; font-family: var(--font-display); color: var(--primary); }
 .field { display: grid; gap: 6px; margin-bottom: 12px; font-weight: 600; }
 .field select {
   width: 100%; min-width: 0; min-height: 52px; padding: 0 14px; border-radius: 14px;
-  background: var(--surface-2); border: 1px solid var(--outline); color: var(--text);
+  background: var(--surface-2); border: 2px solid var(--outline); color: var(--text);
 }
 .switch {
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
@@ -332,7 +357,7 @@ button { cursor: pointer; border: 0; background: none; }
 .switch input {
   appearance: none; -webkit-appearance: none; flex: none; position: relative; cursor: pointer;
   width: 52px; height: 32px; border-radius: 16px; margin: 0;
-  background: var(--surface-3); border: 1px solid var(--outline-strong);
+  background: var(--surface-3); border: 2px solid var(--outline-strong);
   transition: background-color 0.2s var(--ease), border-color 0.2s var(--ease);
 }
 .switch input::after {
@@ -340,7 +365,7 @@ button { cursor: pointer; border: 0; background: none; }
   border-radius: 50%; background: var(--outline-strong);
   transition: left 0.2s var(--ease), width 0.2s var(--ease), height 0.2s var(--ease), margin-top 0.2s var(--ease), background-color 0.2s var(--ease);
 }
-.switch input:checked { background: var(--primary); border-color: var(--primary); }
+.switch input:checked { background: var(--primary); border-color: var(--primary-press); }
 .switch input:checked::after { left: 22px; width: 22px; height: 22px; margin-top: -11px; background: var(--on-primary); }
 .sheet .row { margin: 12px 0 4px; }
 .sheet .btn-primary { margin-top: 12px; }
@@ -404,7 +429,9 @@ button { cursor: pointer; border: 0; background: none; }
 .tabbar {
   flex: none; display: flex; gap: 8px;
   padding: 8px 12px max(8px, env(safe-area-inset-bottom));
-  background: var(--surface); border-top: 1px solid var(--outline);
+  background: var(--surface);
+  border-top: 3px solid;
+  border-image: linear-gradient(90deg, var(--primary), var(--focus), var(--spark), var(--outline-strong)) 1;
 }
 .tab {
   flex: 1; min-height: 56px; display: flex; align-items: center; justify-content: center; gap: 10px;
@@ -413,13 +440,13 @@ button { cursor: pointer; border: 0; background: none; }
 }
 .tab:hover { background: var(--surface-3); }
 .tab[aria-current="page"] { background: var(--primary-c); color: var(--on-primary-c); }
-.tab[aria-current="page"] svg { transform: scale(1.15); }
+.tab[aria-current="page"] svg { transform: scale(1.15) rotate(-4deg); }
 .tab svg { transition: transform 0.2s var(--ease); }
-/* Each tab gets its own field-guide accent color when active, instead of one repeated hue. */
-#tabMoney[aria-current="page"] { background: #d9ece8; color: #0a4d47; }
-#tabLearn[aria-current="page"] { background: #d9ecf7; color: #155a86; }
-#tabGame[aria-current="page"] { background: #fbe8c2; color: #8a5a00; }
-#tabHunt[aria-current="page"] { background: #fad9d0; color: #9c3b1e; }
+/* Each tab gets its own pastel from the brief's palette when active, instead of one repeated hue. */
+#tabMoney[aria-current="page"] { background: #ffd9e2; color: #b23252; }
+#tabLearn[aria-current="page"] { background: #cdebfb; color: #1c6a9c; }
+#tabGame[aria-current="page"] { background: #ffeab0; color: #8a6400; }
+#tabHunt[aria-current="page"] { background: #e6dbfa; color: #5b3e96; }
 /* the Money screen already pads its own bottom edge for the notch; the tab bar does that now */
 .app .layout { padding-bottom: 12px; }
 @media (max-height: 520px) { .tab { min-height: 44px; } .tabbar { padding-top: 4px; padding-bottom: max(4px, env(safe-area-inset-bottom)); } }
@@ -435,7 +462,7 @@ button { cursor: pointer; border: 0; background: none; }
 
 .seg {
   display: flex; gap: 4px; padding: 4px; width: 100%; max-width: 640px; margin: 0 auto;
-  background: var(--surface-2); border: 1px solid var(--outline); border-radius: 999px;
+  background: var(--surface-2); border: 2px solid var(--outline); border-radius: 999px;
 }
 .seg-btn { flex: 1; min-height: 44px; border-radius: 999px; font-weight: 600; color: var(--text-2); transition: background-color 0.2s var(--ease); }
 .seg-btn:hover { background: var(--surface-3); }
@@ -449,23 +476,25 @@ button { cursor: pointer; border: 0; background: none; }
 .cam-box {
   position: relative; width: 100%; aspect-ratio: 4 / 3; max-height: 46dvh;
   background: #000; border-radius: var(--r-xl); overflow: hidden;
-  border: 1px solid var(--outline);
+  border: 2.5px solid var(--outline-strong);
 }
 .cam-box video, .cam-box img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 
 .mys-preview { width: 100%; max-height: 40dvh; object-fit: contain; border-radius: var(--r-lg); background: var(--surface-2); }
 .field textarea {
   width: 100%; min-width: 0; padding: 12px 14px; border-radius: 14px; resize: vertical; font: inherit;
-  background: var(--surface-2); border: 1px solid var(--outline); color: var(--text);
+  background: var(--surface-2); border: 2px solid var(--outline); color: var(--text);
 }
 .btn-sm { min-height: 44px; padding: 0 18px; font-size: 0.95rem; width: auto; text-decoration: none; color: inherit; }
 
-/* result card */
+/* result card: a colored top stripe (matching the Learn tab's sky blue) instead of a full sticker-stack,
+   so a list of several of these in a row stays calm rather than tilted every which way. */
 .lcard {
-  background: var(--surface); border: 1px solid var(--outline); border-radius: var(--r-xl);
-  padding: 18px; display: grid; gap: 14px; min-width: 0;
-  box-shadow: 0 10px 24px -16px rgba(0, 0, 0, 0.3);
+  position: relative; background: var(--surface); border: 2px solid var(--outline); border-radius: var(--r-xl);
+  padding: 20px 18px 18px; display: grid; gap: 14px; min-width: 0;
+  box-shadow: 0 10px 24px -16px rgba(58, 46, 77, 0.3);
 }
+.lcard::before { content: ""; position: absolute; top: 0; left: 18px; right: 18px; height: 5px; border-radius: 0 0 4px 4px; background: var(--focus); }
 .lthumb { width: 100%; max-height: 220px; object-fit: cover; border-radius: var(--r-lg); background: var(--surface-2); }
 .lhead { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .lemoji { font-size: 2.8rem; line-height: 1; }
@@ -495,7 +524,7 @@ button { cursor: pointer; border: 0; background: none; }
 .hist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .hist-item {
   display: flex; align-items: center; gap: 12px; width: 100%; min-height: 72px; padding: 8px 12px 8px 8px; text-align: left;
-  background: var(--surface); border: 1px solid var(--outline); border-radius: var(--r-lg);
+  background: var(--surface); border: 2px solid var(--outline); border-radius: var(--r-lg);
 }
 .hist-item:hover { background: var(--surface-2); }
 .hist-item img { width: 56px; height: 56px; flex: none; object-fit: cover; border-radius: 12px; background: var(--surface-3); }
@@ -504,13 +533,14 @@ button { cursor: pointer; border: 0; background: none; }
 .hist-text strong { overflow-wrap: anywhere; }
 #learnDetail .sheet { gap: 12px; }
 #learnDetail .lcard { border: 0; padding: 0; box-shadow: none; }
+#learnDetail .lcard::before { display: none; }
 
 /* ---------- Game: Find it ---------- */
 .game .gpane { display: grid; gap: 14px; }
 .game .gpane[hidden] { display: none; }
-.gtitle { margin: 0; font-size: 1.6rem; font-weight: 800; font-family: var(--font-display); }
+.gtitle { margin: 0; font-size: 1.6rem; font-weight: 800; font-family: var(--font-display); color: var(--primary); }
 .ghead { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.gstars { font-size: 1.4rem; letter-spacing: 2px; min-height: 1.6rem; color: var(--accent); }
+.gstars { font-size: 1.4rem; letter-spacing: 2px; min-height: 1.6rem; color: var(--spark); }
 .gstars.big { font-size: 2.6rem; text-align: center; }
 .gtarget { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: var(--r-lg); background: var(--surface-2); }
 .gname { font-size: 1.5rem; font-weight: 700; font-family: var(--font-display); line-height: 1.2; overflow-wrap: anywhere; }
@@ -518,7 +548,7 @@ button { cursor: pointer; border: 0; background: none; }
 .gstatus.good { color: var(--ok); }
 .field input[type="text"] {
   width: 100%; min-height: 48px; padding: 10px 14px; font: inherit; color: var(--text);
-  background: var(--surface); border: 1px solid var(--outline); border-radius: 14px;
+  background: var(--surface); border: 2px solid var(--outline); border-radius: 14px;
 }
 .tabbar .tab { min-width: 0; }
 @keyframes pop { 0% { transform: scale(0.6); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
@@ -528,7 +558,7 @@ button { cursor: pointer; border: 0; background: none; }
 /* ---------- Hide & Find ---------- */
 .htimer { display: flex; align-items: baseline; justify-content: space-between; padding: 12px 16px; border-radius: var(--r-lg); background: var(--surface-2); }
 .hclock { font-size: 2rem; font-weight: 700; font-family: var(--font-display); font-variant-numeric: tabular-nums; }
-.hclock.low { color: var(--accent); }
+.hclock.low { color: var(--primary); }
 .hitems { display: grid; gap: 8px; }
 .hitem { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 14px; border: 2px solid transparent; background: var(--surface-2); text-align: left; font: inherit; color: inherit; min-height: 56px; width: 100%; }
 .hitem img { width: 44px; height: 44px; object-fit: cover; border-radius: 10px; }
