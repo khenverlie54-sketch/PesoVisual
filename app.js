@@ -126,6 +126,7 @@ function say(text, clips = null) {
   if (clips && CONFIG.audioLangs.includes(settings.lang) && hasClips(settings.lang)) {
     // Recorded voice. If any clip is missing, say the same thing with the phone's voice instead.
     clearTimeout(speakTimer);
+    stopKeepAlive();
     try { window.speechSynthesis && speechSynthesis.cancel(); } catch { /* ignore */ }
     speechInfo = "recorded clips";
     playClips(clips, settings.lang).then((ok) => {
@@ -165,6 +166,7 @@ function stopSpeech() {
   sayId++;
   stopClips();
   clearTimeout(speakTimer);
+  stopKeepAlive();
   try { window.speechSynthesis && speechSynthesis.cancel(); } catch { /* ignore */ }
 }
 async function sayAI(text) {
@@ -197,10 +199,20 @@ async function sayAI(text) {
 let currentUtterance = null;
 let speechInfo = "not used yet";   // shown in the ?debug=1 pill
 let speakTimer = null;
+let keepAliveTimer = null;
+// Chrome's speechSynthesis silently goes to sleep after ~15s of continuous speech and never fires onend,
+// so a long sentence (the first-run Learn tip is the longest one in the app) just stops partway through.
+// Nudging pause/resume every few seconds keeps the engine awake without the listener hearing a gap.
+function startKeepAlive(synth) {
+  clearInterval(keepAliveTimer);
+  keepAliveTimer = setInterval(() => { if (synth.speaking) { synth.pause(); synth.resume(); } }, 4000);
+}
+function stopKeepAlive() { clearInterval(keepAliveTimer); keepAliveTimer = null; }
 function speakWithVoice(text, attempt, onDone) {
   const synth = window.speechSynthesis;
   if (!synth) return;
   clearTimeout(speakTimer);
+  stopKeepAlive();
   const busy = synth.speaking || synth.pending;
   if (busy) synth.cancel();
   if (synth.paused) synth.resume();
@@ -211,9 +223,10 @@ function speakWithVoice(text, attempt, onDone) {
     u.rate = 0.95;
     let started = false;
     speechInfo = `asked (${v ? v.name : "default voice"})`;
-    u.onstart = () => { started = true; speechInfo = `speaking (${v ? v.name : "default voice"})`; };
-    u.onend = () => { speechInfo = "finished"; if (onDone) onDone(); };
+    u.onstart = () => { started = true; speechInfo = `speaking (${v ? v.name : "default voice"})`; startKeepAlive(synth); };
+    u.onend = () => { stopKeepAlive(); speechInfo = "finished"; if (onDone) onDone(); };
     u.onerror = (e) => {
+      stopKeepAlive();
       speechInfo = `error: ${e.error}`;
       if (e.error !== "canceled" && e.error !== "interrupted" && attempt < 1) speakWithVoice(text, attempt + 1, onDone);
     };
