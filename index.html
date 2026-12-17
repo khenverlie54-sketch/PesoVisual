@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#fffaf0" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#241b36" media="(prefers-color-scheme: dark)">
-  <meta name="description" content="Tuklasin: count Philippine money by voice, identify objects with AI, and play Find it. Made for visually impaired users and curious kids.">
+  <meta name="description" content="Tuklasin: discover the world with your camera. Practice sukli and adding money with real banknotes, identify objects with AI, and play Find it — bilingual, for curious kids.">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -65,6 +65,18 @@
     <main id="moneyView" class="layout">
       <!-- The whole camera and result area is one big button: tap to scan, hold to change mode, swipe for the rest (see gestures.js) -->
       <button id="tapZone" class="tapzone" type="button" data-i18n-aria="tapAria" aria-label="Scan now"></button>
+
+      <div class="challenge">
+        <div class="seg" role="tablist" data-i18n-aria="challengeTabsAria" aria-label="Challenge type">
+          <button id="chAddTab" class="seg-btn" type="button" role="tab" aria-selected="true" data-i18n="challengeAddTab">Add up</button>
+          <button id="chSukliTab" class="seg-btn" type="button" role="tab" aria-selected="false" data-i18n="challengeSukliTab">Give change</button>
+        </div>
+        <div class="gtarget">
+          <p id="challengeText" class="gname"></p>
+          <button id="challengeNew" class="btn btn-outline btn-sm" type="button" data-i18n="challengeNew">New challenge</button>
+        </div>
+      </div>
+
       <section id="stage" class="stage" data-i18n-aria="cameraView" aria-label="Camera view">
         <div id="frame" class="frame">
           <video id="video" playsinline muted autoplay></video>
@@ -165,18 +177,25 @@
 
       <div id="gStart" class="gpane">
         <h2 class="gtitle" data-i18n="gameTitle">Find it!</h2>
+        <div class="seg" role="tablist" data-i18n-aria="gameModeAria" aria-label="Game mode">
+          <button id="gModeRounds" class="seg-btn" type="button" role="tab" aria-selected="true" data-i18n="gameModeRounds">5 rounds</button>
+          <button id="gModeDaily" class="seg-btn" type="button" role="tab" aria-selected="false" data-i18n="gameModeDaily">Bagay ng Araw</button>
+        </div>
         <p class="lp" data-i18n="gameIntro"></p>
         <button id="gStartBtn" class="btn btn-primary" type="button" data-i18n="gameStart">Start game</button>
-        <label class="field">
-          <span data-i18n="gameCustomLabel"></span>
-          <input id="gCustom" type="text" maxlength="40" autocomplete="off" data-i18n-ph="gameCustomPh">
-        </label>
-        <button id="gCustomBtn" class="btn btn-tonal" type="button" data-i18n="gameCustomGo" disabled>Find this</button>
+        <div id="gCustomField">
+          <label class="field">
+            <span data-i18n="gameCustomLabel"></span>
+            <input id="gCustom" type="text" maxlength="40" autocomplete="off" data-i18n-ph="gameCustomPh">
+          </label>
+          <button id="gCustomBtn" class="btn btn-tonal" type="button" data-i18n="gameCustomGo" disabled>Find this</button>
+        </div>
       </div>
 
       <div id="gPlay" class="gpane" hidden>
         <div class="ghead">
           <span id="gRound" class="pill"></span>
+          <span id="gTries" class="pill" hidden></span>
           <span id="gStars" class="gstars" aria-live="polite"></span>
           <button id="gRestart" class="icon-btn" type="button" data-i18n-aria="restartAria" aria-label="Restart">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5V2L8 6l4 4V7c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46A7.93 7.93 0 0 0 20 13c0-4.42-3.58-8-8-8zm-6 8c0-1.01.25-1.97.7-2.8L5.24 8.74A7.93 7.93 0 0 0 4 13c0 4.42 3.58 8 8 8v3l4-4-4-4v3c-3.31 0-6-2.69-6-6z"/></svg>
@@ -203,6 +222,10 @@
         <h2 class="gtitle" data-i18n="gameTitle">Find it!</h2>
         <p id="gEndText" class="lp"></p>
         <div id="gEndStars" class="gstars big"></div>
+        <div id="gDailyResult" hidden>
+          <p id="gDailyStreak" class="lp"></p>
+          <button id="gDailyShareBtn" class="btn btn-outline" type="button" data-i18n="dailyShare">Copy result</button>
+        </div>
         <button id="gAgain" class="btn btn-primary" type="button" data-i18n="playAgain">Play again</button>
       </div>
     </section>
@@ -364,6 +387,9 @@
       </label>
 
       <p class="note" data-i18n="gesturesNote"></p>
+
+      <span data-i18n="progressTitle">My progress</span>
+      <p id="progressInfo" class="note"></p>
 
       <div class="row">
         <button id="exportBtn" type="button" class="btn btn-outline" data-i18n="exportLog">Export log (CSV)</button>

@@ -22,6 +22,13 @@ export const STR = {
     repeat: "Repeat", repeatAria: "Repeat the last message", undo: "Undo", undoAria: "Remove last bill",
     clear: "Clear", clearAria: "Clear the total and start a new count", light: "Light", lightAria: "Turn the light on or off",
     bills: "{n} bill(s)", billsOne: "{n} bill", billsMany: "{n} bills", cutOff: "+{n} cut off",
+    // money challenges (sukli/adding practice)
+    challengeTabsAria: "Challenge type", challengeAddTab: "Add up", challengeSukliTab: "Give change",
+    challengeNew: "New challenge", challengeAdd: "Collect ₱{n}", challengeSukli: "Bought: ₱{price} · Paid: ₱{payment}",
+    challengeWin: "Correct! That's ₱{n}!", challengeOver: "Too much, by ₱{n}. Take a bill away.", challengeUnder: "Still need ₱{n} more.",
+    // progress (a quick summary for a parent/teacher, Settings)
+    progressTitle: "My progress",
+    progressInfo: "{words} words learned · {challenges} challenges solved · {days} days practiced",
     // navigation
     navAria: "Main navigation", navMoney: "Money", navLearn: "Learn", navGame: "Game",
     // learn
@@ -48,8 +55,15 @@ export const STR = {
     // game
     gameAria: "Find it game", gameTitle: "Find it!",
     gameIntro: "I will name something to find. Look around, point the camera at it, and press Check.",
+    gameModeAria: "Game mode", gameModeRounds: "5 rounds", gameModeDaily: "Object of the day",
     gameStart: "Start game", gameCustomLabel: "Or type something you want to find", gameCustomPh: "for example: a blue cup", gameCustomGo: "Find this",
     round: "Round {n} of {m}", findLabel: "Find", check: "Check", skip: "Skip", next: "Next", checking: "Checking…",
+    // Bagay ng Araw: one shared riddle a day, 3 tries, a streak, a spoiler-free share
+    dailyTries: "{n} tries left", dailyClueSpeech: "Here's today's riddle: {clue} Point the camera at it and press Check.",
+    dailyWinText: "You got it in {n}! Come back tomorrow for a new one.", dailyWinSpeech: "You got it in {n} tries! Great job. Come back tomorrow for a new one.",
+    dailyLoseText: "Out of tries! Today's answer was {name}. Come back tomorrow.", dailyLoseSpeech: "Out of tries. Today's answer was {name}. Come back tomorrow!",
+    dailyStreak: "Streak: {n} day(s)", dailyShare: "Copy result", dailyCopied: "Copied! Paste it to share.",
+    dailyShareText: "Object of the Day {n}/{m}\n{boxes}\nStreak: {streak} 🔥",
     findSpeech: "Find {name}. Point the camera at it and press Check.",
     correct: "You found it! Great job!", wrong: "Not quite. I see {seen}. Try again!", wrongPlain: "Not quite. Try again!",
     skipped: "That's okay. Let's try the next one.", cannotFind: "I could not tell. Move closer and try again.",
@@ -124,6 +138,12 @@ export const STR = {
     repeat: "Ulitin", repeatAria: "Ulitin ang huling mensahe", undo: "Bawiin", undoAria: "Alisin ang huling pera",
     clear: "Burahin", clearAria: "Burahin ang kabuuan at magsimula ng bagong bilang", light: "Ilaw", lightAria: "Buksan o patayin ang ilaw",
     bills: "{n} pera", billsOne: "{n} pera", billsMany: "{n} pera", cutOff: "+{n} putol",
+    // mga hamon sa pera (pagsasanay sa sukli/pagdaragdag)
+    challengeTabsAria: "Uri ng hamon", challengeAddTab: "Magdagdag", challengeSukliTab: "Magbigay ng sukli",
+    challengeNew: "Bagong hamon", challengeAdd: "Tipunin ang ₱{n}", challengeSukli: "Binili: ₱{price} · Binayaran: ₱{payment}",
+    challengeWin: "Tama! ₱{n} iyon!", challengeOver: "Sobra ng ₱{n}. Alisin ang isang piraso.", challengeUnder: "Kulang pa ng ₱{n}.",
+    progressTitle: "Aking pag-unlad",
+    progressInfo: "{words} salitang natutunan · {challenges} hamong nalutas · {days} araw ng pagsasanay",
     navAria: "Pangunahing nabigasyon", navMoney: "Pera", navLearn: "Matuto", navGame: "Laro",
     learnAria: "Matuto tungkol sa mga bagay", learnTabsAria: "Mga bahagi ng Matuto",
     tabCamera: "Kamera", tabMystery: "Misteryo", tabHistory: "Kasaysayan",
@@ -147,8 +167,15 @@ export const STR = {
     learnHelp: "Itutok ang kamera sa isang bagay at pindutin ang Kilalanin. Sasabihin ko kung ano ito, ang hugis, kulay, at gawa nito, at kung para saan ito.",
     gameAria: "Larong Hanapin", gameTitle: "Hanapin!",
     gameIntro: "Magbibigay ako ng bagay na hahanapin. Maghanap sa paligid, itutok ang kamera rito, at pindutin ang Suriin.",
+    gameModeAria: "Paraan ng laro", gameModeRounds: "5 ikot", gameModeDaily: "Bagay ng Araw",
     gameStart: "Simulan ang laro", gameCustomLabel: "O mag-type ng gusto mong hanapin", gameCustomPh: "halimbawa: asul na tasa", gameCustomGo: "Hanapin ito",
     round: "Ikot {n} sa {m}", findLabel: "Hanapin", check: "Suriin", skip: "Laktawan", next: "Susunod", checking: "Sinusuri…",
+    // Bagay ng Araw: isang hamon kada araw, 3 pagkakataon, streak, at resultang pwedeng i-share nang walang spoiler
+    dailyTries: "{n} pagkakataon na lang", dailyClueSpeech: "Narito ang bugtong ngayon: {clue} Itutok ang kamera rito at pindutin ang Suriin.",
+    dailyWinText: "Nakuha mo sa {n}! Bumalik bukas para sa panibago.", dailyWinSpeech: "Nakuha mo sa {n} na pagsubok! Magaling. Bumalik bukas para sa panibagong bagay.",
+    dailyLoseText: "Naubos ang pagkakataon! Ang sagot ngayon ay {name}. Bumalik bukas.", dailyLoseSpeech: "Naubos ang pagkakataon. Ang sagot ngayon ay {name}. Bumalik bukas!",
+    dailyStreak: "Streak: {n} (na) araw", dailyShare: "I-copy ang resulta", dailyCopied: "Nakopya! I-paste para ma-share.",
+    dailyShareText: "Bagay ng Araw {n}/{m}\n{boxes}\nStreak: {streak} 🔥",
     findSpeech: "Hanapin ang {name}. Itutok ang kamera rito at pindutin ang Suriin.",
     correct: "Nahanap mo! Magaling!", wrong: "Hindi pa. Ang nakikita ko ay {seen}. Subukan ulit!", wrongPlain: "Hindi pa. Subukan ulit!",
     skipped: "Okay lang. Subukan natin ang susunod.", cannotFind: "Hindi ko matiyak. Lumapit at subukan ulit.",

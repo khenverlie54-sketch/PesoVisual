@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Installable web app for Philippine banknote detection, plus a Learn mode that identifies everyday objects.",
+  "description": "Installable camera-based learning app for Filipino kids: practice sukli and money math, identify objects, and play find-it games, bilingual (English/Filipino).",
   "scripts": {
     "start": "python3 -m http.server 8080",
     "test": "node tests/test.mjs && node tests/learn.test.mjs && node tests/i18n.test.mjs",

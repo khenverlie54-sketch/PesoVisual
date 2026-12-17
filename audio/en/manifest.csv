@@ -49,8 +49,8 @@ order,clip,text,file,duration_seconds,source_status
 48,guide-far,Move the phone closer.,guide-far.mp3,1.01,recorded
 49,guide-dark,It is too dark. Turn on the light or move somewhere brighter.,guide-dark.mp3,3.04,recorded
 50,guide-bright,"It is too bright, or there is glare. Move away from direct light or tilt the phone.",guide-bright.mp3,4.69,recorded
-51,app-starting,Welcome to Peso Visual. The app is starting. Please wait.,app-starting.mp3,3.06,recorded
-52,app-ready,Peso Visual is ready. Point the camera at your bill and tap anywhere on the screen to scan. Hold the screen to switch between counting one bill at a time and all bills.,app-ready.mp3,9.18,recorded
+51,app-starting,Welcome to Tuklasin. The app is starting. Please wait.,app-starting.mp3,3.06,recorded
+52,app-ready,Tuklasin is ready. Point the camera at your bill and tap anywhere on the screen to scan. Hold the screen to switch between counting one bill at a time and all bills.,app-ready.mp3,9.18,recorded
 53,camera-error,I could not open the camera. Please allow camera access and reload.,camera-error.mp3,2.9,recorded
 54,torch-on,Light on.,torch-on.mp3,1.23,recorded
 55,torch-off,Light off.,torch-off.mp3,1.29,recorded

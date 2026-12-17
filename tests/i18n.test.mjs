@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { STR, tr, errorText } from "../i18n.js";
-import { pickChallenges, CHALLENGES, cleanTarget, starsText } from "../game.js";
+import { pickChallenges, CHALLENGES, cleanTarget, starsText, seededRng, dailyKey, dailyChallenge, isPrevDay } from "../game.js";
 import { codeFor } from "../shared.js";
 
 let n = 0;
@@ -58,6 +58,32 @@ test("every challenge has both languages and a unique id", () => {
   const ids = new Set();
   for (const c of CHALLENGES) { assert.ok(c.en && c.fil && c.emoji && c.id); ids.add(c.id); }
   assert.equal(ids.size, CHALLENGES.length);
+});
+test("every challenge has a riddle clue in both languages that doesn't give away the name", () => {
+  for (const c of CHALLENGES) {
+    assert.ok(c.clueEn && c.clueFil, c.id + " is missing a clue");
+    assert.ok(!c.clueEn.toLowerCase().includes(c.en.replace(/^(a|an) /, "").toLowerCase()), c.id + " clueEn gives it away");
+  }
+});
+test("dailyKey formats a date as YYYY-MM-DD in local time", () => {
+  assert.equal(dailyKey(new Date(2026, 0, 5)), "2026-01-05");
+});
+test("seededRng is deterministic for the same seed and in [0,1)", () => {
+  const a = seededRng("2026-01-05"), b = seededRng("2026-01-05");
+  const vals = Array.from({ length: 5 }, () => a());
+  assert.deepEqual(Array.from({ length: 5 }, () => b()), vals);
+  for (const v of vals) assert.ok(v >= 0 && v < 1);
+});
+test("dailyChallenge gives everyone the same item on the same day, and is a real challenge", () => {
+  const d = new Date(2026, 5, 15);
+  const a = dailyChallenge(d), b = dailyChallenge(new Date(2026, 5, 15));
+  assert.equal(a.id, b.id);
+  assert.ok(CHALLENGES.some((c) => c.id === a.id));
+});
+test("isPrevDay recognizes yesterday and rejects anything else", () => {
+  assert.ok(isPrevDay("2026-01-04", "2026-01-05"));
+  assert.ok(!isPrevDay("2026-01-03", "2026-01-05"));
+  assert.ok(!isPrevDay("", "2026-01-05"));
 });
 test("pickChallenges gives n different items, repeatable with a seed", () => {
   let x = 1; const rng = () => (x = (x * 16807) % 2147483647) / 2147483647;

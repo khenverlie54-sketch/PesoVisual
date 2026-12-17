@@ -1,13 +1,13 @@
 # Tuklasin
 
-Installable web app (needs internet) that detects **multiple Philippine banknotes** in one camera view, speaks each denomination and the **total amount** (English or Filipino), and gives **spoken framing guidance** ("move the phone farther away", "spread the bills apart"). Built for the thesis *Multiple Banknote Detection and Total Amount Recognition for Visually Impaired Filipinos*.
+Installable web app (needs internet) that turns a phone camera into a hands-on learning companion for Filipino kids: practice giving change and adding money with real banknotes, point at everyday objects to learn their names, and play find-it and hide-and-seek games — all bilingual (English/Filipino), with spoken feedback throughout.
 
 Money mode runs entirely in the browser: no server-side processing, no images uploaded or stored. (Learn mode sends the photo you choose to the helper server; see below.)
 
 ## Try it right now (no model needed)
 
 ```bash
-cd pesocount
+cd tuklasin
 python3 -m http.server 8080
 ```
 
@@ -31,7 +31,7 @@ Note: Tuklasin no longer works offline. Money mode runs entirely on the phone bu
 
 ## Hosting (HTTPS required for the camera on phones)
 
-Any static host works: GitHub Pages, Netlify, Cloudflare Pages, Vercel. Upload the whole `pesocount` folder as is. There is no build step.
+Any static host works: GitHub Pages, Netlify, Cloudflare Pages, Vercel. Upload the whole `tuklasin` folder as is. There is no build step.
 
 Then, on the phone: open the link in Chrome. Use Chrome's menu, **Add to Home screen**, to install it.
 

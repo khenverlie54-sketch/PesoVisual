@@ -257,7 +257,10 @@ button { cursor: pointer; border: 0; background: none; }
 .tapzone:focus-visible { outline: 3px solid var(--primary); outline-offset: -3px; }
 /* Everything under the tap zone ignores touches, except the small buttons that sit above it */
 .layout > :not(.tapzone) { pointer-events: none; }
-.controls { pointer-events: auto; position: relative; z-index: 2; }
+.controls, .challenge { pointer-events: auto; position: relative; z-index: 2; }
+.challenge { display: flex; flex-direction: column; gap: 8px; flex: none; }
+.challenge .gtarget { justify-content: space-between; flex-wrap: wrap; }
+.challenge .gname { font-size: 1.15rem; }
 
 /* Camera. JS sizes .frame to the video's aspect ratio so detection boxes line up exactly. */
 .stage { flex: 1 1 0; min-height: 0; display: grid; place-items: center; overflow: hidden; }

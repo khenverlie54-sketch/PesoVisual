@@ -31,6 +31,8 @@ const el = {
   ver: $("ver"), ttsSelect: $("ttsSelect"), testVoice: $("testVoice"), voiceInfo: $("voiceInfo"),
   consent: $("consent"), consentYes: $("consentYes"), consentNo: $("consentNo"), gameView: $("gameView"), tabGame: $("tabGame"), huntView: $("huntView"), tabHunt: $("tabHunt"),
   moneyView: $("moneyView"), learnView: $("learnView"), tabMoney: $("tabMoney"), tabLearn: $("tabLearn"),
+  chAddTab: $("chAddTab"), chSukliTab: $("chSukliTab"), challengeText: $("challengeText"), challengeNew: $("challengeNew"),
+  progressInfo: $("progressInfo"),
 };
 
 // ---------- settings (localStorage can fail in private mode, so wrap it) ----------
@@ -49,6 +51,35 @@ const settings = {
   theme: store.get("pc_theme", "auto"), // "auto" | "light" | "dark"
   mode: store.get("pc_mode", "all"),    // "all" = every bill in view at once | "one" = one bill at a time with a running total
 };
+// ---------- progress (so a parent/teacher can see it's actually learning something -- all local, never sent anywhere) ----------
+const PROGRESS_KEY = "pc_progress";
+function loadProgress() {
+  const p = store.get(PROGRESS_KEY, {});
+  return { days: Array.isArray(p.days) ? p.days : [], words: Array.isArray(p.words) ? p.words : [], challenges: p.challenges || 0 };
+}
+function saveProgress(p) { store.set(PROGRESS_KEY, p); }
+function markDayPracticed() {
+  const today = new Date().toISOString().slice(0, 10);
+  const p = loadProgress();
+  if (!p.days.includes(today)) { p.days.push(today); saveProgress(p); }
+}
+function recordWordLearned(name) {
+  const key = String(name || "").trim().toLowerCase();
+  if (!key) return;
+  const p = loadProgress();
+  if (!p.words.includes(key)) { p.words.push(key); saveProgress(p); }
+}
+function recordChallengeSolved() {
+  const p = loadProgress();
+  p.challenges += 1;
+  saveProgress(p);
+}
+function renderProgress() {
+  const p = loadProgress();
+  el.progressInfo.textContent = T("progressInfo", { words: p.words.length, challenges: p.challenges, days: p.days.length });
+}
+markDayPracticed();
+
 const tally = { total: 0, stack: [], backup: null };   // backup = what Clear removed, so a stray swipe can be undone   // running total in one-at-a-time mode (kept in memory only, so an old total never greets the user)
 const trackerConfig = () => ({ ...CONFIG, oneAtATime: settings.mode === "one" });
 // ALL mode accepts bills the model is at least confThresholdAll (70%) sure of; 1x1 mode keeps the stricter confThreshold
@@ -392,6 +423,7 @@ function handle(ev, mode, ms, waitMs) {
     setMessage(text);
     say(text, clips);
     vibrate(80);
+    handleChallenge(settings.mode === "one" ? tally.total : ev.result.total);
     const breakdown = Object.keys(ev.result.counts).map((c) => `${ev.result.counts[c]}x${labels[c].value}`).join(" ");
     logEntry({ time: new Date().toISOString(), mode, state: "ok", total: ev.result.total, breakdown,
       inferMs: Math.round(ms), waitMs: Math.round(waitMs), lang: settings.lang, demo });
@@ -470,6 +502,61 @@ function clearTally() {
 el.modeBtn.addEventListener("click", toggleMode);
 el.undo.addEventListener("click", undoLast);
 el.clear.addEventListener("click", clearTally);
+
+// ---------- sukli/adding challenges (the detector's job is now teaching change-making and addition, not free counting) ----------
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+const billValues = () => [...new Set(labels.map((l) => l.value))].sort((a, b) => a - b);
+// Every amount a kid can hand over with at most two of the recognised bills, so a "sukli" target is always assemblable.
+function achievableChanges(vals) {
+  const set = new Set(vals);
+  for (const a of vals) for (const b of vals) set.add(a + b);
+  return [...set].sort((a, b) => a - b);
+}
+const challenge = { kind: "add", target: 0, price: 0, payment: 0 };
+let challengeTimer = null;
+function newChallenge(kind) {
+  const vals = billValues();
+  if (!vals.length) return;
+  challenge.kind = kind;
+  if (kind === "sukli") {
+    const changes = achievableChanges(vals);
+    let payment = Math.random() < 0.5 ? pick(vals) : pick(vals) + pick(vals);
+    let possible = changes.filter((c) => c < payment);
+    if (!possible.length) { payment = pick(vals) + pick(vals); possible = changes.filter((c) => c < payment); }
+    const change = pick(possible.length ? possible : [Math.min(...vals)]);
+    challenge.payment = payment;
+    challenge.price = payment - change;
+  } else {
+    const n = 2 + Math.round(Math.random());   // 2-3 bills, so the target is always reachable
+    challenge.target = Array.from({ length: n }, () => pick(vals)).reduce((a, b) => a + b, 0);
+  }
+  clearTimeout(challengeTimer);
+  tally.total = 0; tally.stack = []; tally.backup = null;
+  setTotal(null);
+  renderChallenge();
+}
+function challengeTarget() { return challenge.kind === "sukli" ? challenge.payment - challenge.price : challenge.target; }
+function renderChallenge() {
+  el.chAddTab.setAttribute("aria-selected", String(challenge.kind === "add"));
+  el.chSukliTab.setAttribute("aria-selected", String(challenge.kind === "sukli"));
+  el.challengeText.textContent = challenge.kind === "sukli"
+    ? T("challengeSukli", { price: challenge.price, payment: challenge.payment })
+    : T("challengeAdd", { n: challenge.target });
+}
+// Runs after the normal "I detected ₱X" announcement finishes, as a separate, later line, so the existing
+// accessible narration (clips and all) stays exactly as it was.
+function handleChallenge(total) {
+  const target = challengeTarget();
+  clearTimeout(challengeTimer);
+  challengeTimer = setTimeout(() => {
+    if (total === target) { recordChallengeSolved(); sayAI(T("challengeWin", { n: target })); setTimeout(() => newChallenge(challenge.kind), 1800); }
+    else if (total > target) sayAI(T("challengeOver", { n: total - target }));
+    else if (total > 0) sayAI(T("challengeUnder", { n: target - total }));
+  }, 1400);
+}
+el.chAddTab.addEventListener("click", () => newChallenge("add"));
+el.chSukliTab.addEventListener("click", () => newChallenge("sukli"));
+el.challengeNew.addEventListener("click", () => newChallenge(challenge.kind));
 
 // ---------- demo detector (no model needed) ----------
 const demoStart = performance.now();
@@ -597,6 +684,7 @@ async function start() {
   setMessage(STRINGS[settings.lang].starting);
 
   try { await loadLabels(); } catch (e) { setMessage(T("labelsFail")); return; }
+  newChallenge(challenge.kind);
 
   try { await openCamera(); }
   catch (e) {
@@ -778,6 +866,8 @@ function refreshLangBtn() {
   if (startTapped === false && autoTimer) el.autoNote.textContent = T("autoNote", { n: autoLeft });
   updateLogInfo();
   updateVoiceInfo();
+  renderChallenge();
+  renderProgress();
   if (learn) learn.refreshLang();
   if (game) game.refreshLang();
   if (hunt) hunt.refreshLang();
@@ -801,6 +891,7 @@ el.settingsBtn.addEventListener("click", () => {
   updateLogInfo();
   el.ttsSelect.value = settings.tts;
   updateVoiceInfo();
+  renderProgress();
   el.settings.showModal();
 });
 el.langSelect.addEventListener("change", () => { settings.lang = el.langSelect.value; store.set("pc_lang", settings.lang); refreshLangBtn(); announce("langSet", "lang-set"); });
@@ -904,6 +995,7 @@ const learnApi = {
   vibrate,
   store,
   consent: askConsent,
+  recordWord: recordWordLearned,
 };
 learn = initLearn(learnApi);
 game = initGame(learnApi);

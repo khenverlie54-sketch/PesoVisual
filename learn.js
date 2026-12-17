@@ -369,6 +369,7 @@ export function initLearn(api) {
         id = saveHistory(entry);
         saved = true;
         api.vibrate(60);
+        api.recordWord(data.name);
       }
       if (data.speech && data.found) api.say(data.speech);
       else api.say(t.notFound);
