@@ -3,6 +3,7 @@ import { Detector } from "./detect.js";
 import { reconcileLabels, analyze, Tracker, LightMonitor, classifyLight, guidanceText, resultText, STRINGS } from "./logic.js";
 import * as ort from "./lib/ort.wasm.min.mjs";
 import { attachGestures, GESTURE } from "./gestures.js";
+import { phraseClips } from "./phrases.js";
 import { unlockAudio, playClips, stopClips, resultClips, guidanceClips, tallyClips, hasClips, playAudioBlob } from "./audio.js";
 import { initLearn } from "./learn.js";
 import { initGame } from "./game.js";
@@ -174,12 +175,12 @@ function say(text, clips = null) {
     try { window.speechSynthesis && speechSynthesis.cancel(); } catch { /* ignore */ }
     speechInfo = "recorded clips";
     playClips(clips, settings.lang).then((ok) => {
-      if (!ok && id === sayId) { speechInfo = "clips missing, using phone voice"; speakWithVoice(text, 0); }
+      if (!ok && id === sayId) speakText(text, id);
     });
     return;
   }
-  stopClips();
-  speakChunks(text, id);
+  stopSpeech();
+  speakText(text, sayId);
 }
 
 // Long answers are read sentence by sentence: some phone voices cut off after about 15 seconds or 200 characters.
@@ -203,7 +204,7 @@ function speakChunks(text, id) {
   next(0);
 }
 
-// Speech for text the app cannot have recorded (AI answers, game feedback). It changes every time, so no clip exists.
+// Speech without a recorded clip (AI answers, sentences with names or numbers, clips not recorded yet).
 // If the server has a natural voice (same ElevenLabs voice as the clips) use it; on any problem use the phone voice instead.
 const speechCache = new Map();   // "fil|text" -> Blob, so Listen again costs nothing
 function stopSpeech() {
@@ -213,12 +214,8 @@ function stopSpeech() {
   stopKeepAlive();
   try { window.speechSynthesis && speechSynthesis.cancel(); } catch { /* ignore */ }
 }
-async function sayAI(text) {
-  if (!text) return;
-  if (settings.voice === "reader" || !(settings.tts === "natural" && ttsAvailable)) { say(text, null); return; }
-  lastSpoken = text; lastClips = null;
-  stopSpeech();
-  const id = sayId;
+async function speakText(text, id) {
+  if (!(settings.tts === "natural" && ttsAvailable)) { speakChunks(text, id); return; }
   const key = settings.lang + "|" + text;
   try {
     let blob = speechCache.get(key);
@@ -231,10 +228,14 @@ async function sayAI(text) {
     }
     if (id !== sayId) return;   // a newer message replaced this one
     speechInfo = "natural voice";
-    if (!(await playAudioBlob(blob)) && id === sayId) { speechInfo = "natural voice failed, phone voice"; say(text, null); }
-  } catch (e) {
-    if (id === sayId) { speechInfo = "natural voice failed, phone voice"; say(text, null); }
-  }
+    if ((await playAudioBlob(blob)) || id !== sayId) return;
+  } catch { /* use the phone voice */ }
+  if (id === sayId) { speechInfo = "natural voice failed, phone voice"; speakChunks(text, id); }
+}
+// Learn, Game, Hide & Find and the challenges speak through here: a fixed sentence gets its recorded mp3, anything else goes to speakText.
+function sayAI(text) {
+  if (!text) return;
+  say(text, phraseClips(text, settings.lang));
 }
 
 // Chrome on Android sometimes stops speaking after a few uses: an utterance is dropped when cancel() and speak()
