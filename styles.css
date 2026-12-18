@@ -37,55 +37,58 @@
   --r-xl: 26px;
   --r-lg: 18px;
   --ease: cubic-bezier(0.2, 0.8, 0.3, 1);
+  --blob: 16%;   /* how strong the colorful background blobs read against --bg */
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #241b36;
-    --surface: #2f2347;
-    --surface-2: #3a2b57;
-    --surface-3: #453566;
-    --outline: #4e3c73;
-    --outline-strong: #7360a0;
+    --bg: #2a1f4d;
+    --surface: #352864;
+    --surface-2: #402f76;
+    --surface-3: #4c3987;
+    --outline: #5c4791;
+    --outline-strong: #8a72c4;
     --text: #f5efff;
-    --text-2: #c6b8e8;
+    --text-2: #cdbfef;
     --primary: #ff86a0;
     --primary-press: #e8637f;
     --on-primary: #2b0e18;
-    --primary-c: #4a2435;
+    --primary-c: #52264a;
     --on-primary-c: #ffb9c9;
     --focus: #6cc1ff;
     --accent: #4fe3b5;
-    --accent-c: #1e4538;
+    --accent-c: #1e4d47;
     --on-accent-c: #8ff4d2;
-    --spark: #ffe08a;
+    --spark: #ffde6e;
     --ok: #4fe3b5;
-    --warn-c: #4a3a14;
-    --on-warn-c: #ffd98a;
+    --warn-c: #8a5a12;
+    --on-warn-c: #ffe9ac;
+    --blob: 30%;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #241b36;
-  --surface: #2f2347;
-  --surface-2: #3a2b57;
-  --surface-3: #453566;
-  --outline: #4e3c73;
-  --outline-strong: #7360a0;
+  --bg: #2a1f4d;
+  --surface: #352864;
+  --surface-2: #402f76;
+  --surface-3: #4c3987;
+  --outline: #5c4791;
+  --outline-strong: #8a72c4;
   --text: #f5efff;
-  --text-2: #c6b8e8;
+  --text-2: #cdbfef;
   --primary: #ff86a0;
   --primary-press: #e8637f;
   --on-primary: #2b0e18;
-  --primary-c: #4a2435;
+  --primary-c: #52264a;
   --on-primary-c: #ffb9c9;
   --focus: #6cc1ff;
   --accent: #4fe3b5;
-  --accent-c: #1e4538;
+  --accent-c: #1e4d47;
   --on-accent-c: #8ff4d2;
-  --spark: #ffe08a;
+  --spark: #ffde6e;
   --ok: #4fe3b5;
-  --warn-c: #4a3a14;
-  --on-warn-c: #ffd98a;
+  --warn-c: #8a5a12;
+  --on-warn-c: #ffe9ac;
+  --blob: 30%;
 }
 
 @media (prefers-contrast: more) {
@@ -97,9 +100,9 @@ html, body { height: 100%; margin: 0; overflow-x: hidden; }
 body {
   /* A few soft pastel blobs placed off-center (not mirrored) instead of a flat color. */
   background-image:
-    radial-gradient(42vmax 42vmax at 0% 0%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
-    radial-gradient(30vmax 30vmax at 100% 20%, color-mix(in srgb, var(--primary) 14%, transparent), transparent 70%),
-    radial-gradient(34vmax 34vmax at 85% 100%, color-mix(in srgb, var(--outline-strong) 16%, transparent), transparent 70%);
+    radial-gradient(42vmax 42vmax at 0% 0%, color-mix(in srgb, var(--accent) var(--blob), transparent), transparent 70%),
+    radial-gradient(30vmax 30vmax at 100% 20%, color-mix(in srgb, var(--primary) var(--blob), transparent), transparent 70%),
+    radial-gradient(34vmax 34vmax at 85% 100%, color-mix(in srgb, var(--spark) var(--blob), transparent), transparent 70%);
   background-color: var(--bg);
   background-attachment: fixed;
   color: var(--text);
@@ -227,6 +230,12 @@ button { cursor: pointer; border: 0; background: none; }
 }
 .brand { display: flex; align-items: center; gap: 12px; }
 .brand-name { font-size: 1.3rem; font-weight: 800; font-family: var(--font-display); color: var(--primary); }
+.streak-badge {
+  display: inline-flex; align-items: center; font-weight: 800; font-size: 0.95rem; font-family: var(--font-display);
+  padding: 4px 10px; border-radius: 999px; color: var(--on-warn-c); background: var(--warn-c);
+  border: 2px solid color-mix(in srgb, var(--on-warn-c) 35%, var(--warn-c));
+  animation: settle-in 0.4s var(--ease);
+}
 .appbar-actions { display: flex; align-items: center; gap: 4px; }
 
 .banner {
@@ -428,10 +437,11 @@ button { cursor: pointer; border: 0; background: none; }
 .tab {
   flex: 1; min-height: 56px; display: flex; align-items: center; justify-content: center; gap: 10px;
   border-radius: var(--r-lg); font-weight: 600; font-size: 1.05rem; color: var(--text-2);
-  transition: background-color 0.2s var(--ease), color 0.2s var(--ease);
+  border: 2.5px solid transparent;
+  transition: background-color 0.2s var(--ease), color 0.2s var(--ease), border-color 0.2s var(--ease), transform 0.15s var(--ease);
 }
 .tab:hover { background: var(--surface-3); }
-.tab[aria-current="page"] { background: var(--primary-c); color: var(--on-primary-c); }
+.tab[aria-current="page"] { background: var(--primary-c); color: var(--on-primary-c); border-color: currentColor; transform: translateY(-3px); }
 .tab[aria-current="page"] svg { transform: scale(1.15) rotate(-4deg); }
 .tab svg { transition: transform 0.2s var(--ease); }
 /* Each tab gets its own pastel from the brief's palette when active, instead of one repeated hue. */

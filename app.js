@@ -33,7 +33,7 @@ const el = {
   consent: $("consent"), consentYes: $("consentYes"), consentNo: $("consentNo"), gameView: $("gameView"), tabGame: $("tabGame"), huntView: $("huntView"), tabHunt: $("tabHunt"),
   moneyView: $("moneyView"), learnView: $("learnView"), tabMoney: $("tabMoney"), tabLearn: $("tabLearn"),
   chAddTab: $("chAddTab"), chSukliTab: $("chSukliTab"), challengeText: $("challengeText"), challengeNew: $("challengeNew"),
-  progressInfo: $("progressInfo"),
+  progressInfo: $("progressInfo"), streakBadge: $("streakBadge"),
 };
 
 // ---------- settings (localStorage can fail in private mode, so wrap it) ----------
@@ -48,7 +48,7 @@ const settings = {
   autostart: true,   // count down on the start screen and start by itself (no setting)
   boxes: store.get("pc_boxes", true),
   tts: store.get("pc_tts", "natural"),   // voice for AI answers: "natural" (server voice, if set up) | "phone"
-  theme: store.get("pc_theme", "auto"), // "auto" | "light" | "dark"
+  theme: store.get("pc_theme", "light"), // "auto" | "light" | "dark" -- a kid picking this up cold should see the bright look first
   mode: store.get("pc_mode", "all"),    // "all" = every bill in view at once | "one" = one bill at a time with a running total
 };
 // ---------- progress (so a parent/teacher can see it's actually learning something -- all local, never sent anywhere) ----------
@@ -77,6 +77,25 @@ function recordChallengeSolved() {
 function renderProgress() {
   const p = loadProgress();
   el.progressInfo.textContent = T("progressInfo", { words: p.words.length, challenges: p.challenges, days: p.days.length });
+}
+// Consecutive days practiced, ending today or yesterday (a day off doesn't erase it until a day is actually missed).
+function currentStreak() {
+  const days = loadProgress().days.slice().sort();
+  if (!days.length) return 0;
+  const today = new Date().toISOString().slice(0, 10);
+  const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+  const last = days[days.length - 1];
+  if (last !== today && last !== yesterday) return 0;
+  let streak = 1;
+  for (let i = days.length - 1; i > 0; i--) {
+    if (new Date(days[i]) - new Date(days[i - 1]) === 86400000) streak++; else break;
+  }
+  return streak;
+}
+function renderStreakBadge() {
+  const n = currentStreak();
+  el.streakBadge.hidden = n < 2;   // a 1-day "streak" isn't worth bragging about yet
+  if (n >= 2) el.streakBadge.textContent = `🔥 ${n}`;
 }
 markDayPracticed();
 
@@ -864,6 +883,7 @@ function refreshLangBtn() {
   updateVoiceInfo();
   renderChallenge();
   renderProgress();
+  renderStreakBadge();
   if (learn) learn.refreshLang();
   if (game) game.refreshLang();
   if (hunt) hunt.refreshLang();
