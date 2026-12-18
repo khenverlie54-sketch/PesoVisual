@@ -72,6 +72,7 @@ def cfg() -> dict:
         "effort": os.getenv("GROQ_REASONING_EFFORT", "none").strip(),
         "tts_key": os.getenv("ELEVENLABS_API_KEY", "").strip(),
         "tts_voice": os.getenv("ELEVENLABS_VOICE_ID", "").strip(),
+        "tts_voice_fil": os.getenv("ELEVENLABS_VOICE_ID_FIL", "").strip(),   # optional: a separate voice for Filipino
         "tts_model": os.getenv("ELEVENLABS_MODEL", "eleven_flash_v2_5").strip(),
         "fb_key": os.getenv("FALLBACK_API_KEY", "").strip(),
         "fb_url": os.getenv("FALLBACK_URL", "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions").strip(),
@@ -609,7 +610,8 @@ class SpeakIn(BaseModel):
 @app.post("/api/speak")
 async def speak(body: SpeakIn, request: Request):
     """Read an AI answer aloud with the same ElevenLabs voice as the recorded clips. Costs credits per character,
-    so it needs ELEVENLABS_API_KEY and ELEVENLABS_VOICE_ID; without them the app keeps using the phone's voice."""
+    so it needs ELEVENLABS_API_KEY and ELEVENLABS_VOICE_ID; without them the app keeps using the phone's voice.
+    ELEVENLABS_VOICE_ID_FIL is optional: set it to use a different (Filipino) voice for Filipino text."""
     c = cfg()
     if not (c["tts_key"] and c["tts_voice"]):
         raise ApiError(501, "no_tts", "Natural voice is not set up.")
@@ -617,7 +619,8 @@ async def speak(body: SpeakIn, request: Request):
     text = ok_text(body.text, 700)
     if not text:
         raise ApiError(400, "generic", "Nothing to say.")
-    url = f"https://api.elevenlabs.io/v1/text-to-speech/{c['tts_voice']}?output_format=mp3_44100_64"
+    voice_id = c["tts_voice_fil"] if body.lang == "fil" and c["tts_voice_fil"] else c["tts_voice"]
+    url = f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id}?output_format=mp3_44100_64"
     payload = {"text": text, "model_id": c["tts_model"], "language_code": "fil" if body.lang == "fil" else "en"}
     headers = {"xi-api-key": c["tts_key"], "Content-Type": "application/json", "Accept": "audio/mpeg"}
     timeout = httpx.Timeout(30.0, connect=10.0)
