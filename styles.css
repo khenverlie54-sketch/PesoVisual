@@ -297,19 +297,13 @@ button { cursor: pointer; border: 0; background: none; }
 /* ?debug=1: let the long timing text wrap instead of being cut off */
 .debug .meta-pill { position: absolute; z-index: 3; width: calc(100% - 16px); max-width: none; pointer-events: auto; white-space: pre-line; overflow: visible; overflow-wrap: anywhere; text-align: center; border-radius: 14px; line-height: 1.35; font-size: 0.72rem; }
 
-/* Result: the other "sticker" card — a pastel-yellow backing peeks out behind it. */
 .panel { flex: none; display: flex; flex-direction: column; gap: 12px; }
 .result {
   position: relative; background: var(--surface); border: 2.5px solid var(--outline-strong); border-radius: var(--r-xl);
-  transform: rotate(0.9deg);
   box-shadow: 0 10px 28px -16px rgba(58, 46, 77, 0.35);
   padding: clamp(14px, 3vh, 28px) 20px;
   text-align: center;
   transition: background-color 0.25s var(--ease), border-color 0.25s var(--ease);
-}
-.result::before {
-  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: var(--r-xl);
-  background: var(--warn-c); transform: rotate(-2deg) translate(-5px, 6px);
 }
 .result:has(.message.guide) { background: var(--warn-c); border-color: transparent; }
 
