@@ -25,9 +25,9 @@ const el = {
   start: $("start"), startBtn: $("startBtn"), app: $("app"), banner: $("banner"),
   stage: $("stage"), frame: $("frame"), video: $("video"), overlay: $("overlay"),
   total: $("total"), equation: $("equation"), message: $("message"), meta: $("meta"), live: $("live"),
-  tapZone: $("tapZone"), autoNote: $("autoNote"), autoStartToggle: $("autoStartToggle"), repeat: $("repeat"), torch: $("torch"), langBtn: $("langBtn"), helpBtn: $("helpBtn"), modeBtn: $("modeBtn"), undo: $("undo"), clear: $("clear"),
+  tapZone: $("tapZone"), autoNote: $("autoNote"), repeat: $("repeat"), torch: $("torch"), langBtn: $("langBtn"), helpBtn: $("helpBtn"), modeBtn: $("modeBtn"), undo: $("undo"), clear: $("clear"),
   settingsBtn: $("settingsBtn"), settings: $("settings"), langSelect: $("langSelect"),
-  voiceSelect: $("voiceSelect"), phoneVoiceSelect: $("phoneVoiceSelect"), themeSelect: $("themeSelect"), autoToggle: $("autoToggle"), boxToggle: $("boxToggle"),
+  voiceSelect: $("voiceSelect"), themeSelect: $("themeSelect"), boxToggle: $("boxToggle"),
   exportBtn: $("exportBtn"), clearBtn: $("clearBtn"), logInfo: $("logInfo"),
   ver: $("ver"), ttsSelect: $("ttsSelect"), testVoice: $("testVoice"), voiceInfo: $("voiceInfo"),
   consent: $("consent"), consentYes: $("consentYes"), consentNo: $("consentNo"), gameView: $("gameView"), tabGame: $("tabGame"), huntView: $("huntView"), tabHunt: $("tabHunt"),
@@ -44,9 +44,8 @@ const store = {
 const settings = {
   lang: store.get("pc_lang", "fil"),
   voice: store.get("pc_voice", "app"),   // "app" | "reader"
-  voiceName: store.get("pc_voice_name", ""),   // a specific phone voice name, or "" to pick automatically
-  auto: store.get("pc_auto", true),
-  autostart: store.get("pc_autostart", true),   // count down on the start screen and start by itself
+  auto: true,        // announce by itself when the bills are steady (no setting)
+  autostart: true,   // count down on the start screen and start by itself (no setting)
   boxes: store.get("pc_boxes", true),
   tts: store.get("pc_tts", "natural"),   // voice for AI answers: "natural" (server voice, if set up) | "phone"
   theme: store.get("pc_theme", "auto"), // "auto" | "light" | "dark"
@@ -135,10 +134,6 @@ if (window.speechSynthesis) {
 function pickVoice() {
   const prefs = STRINGS[settings.lang].speechLang;
   const match = (x, want) => x.lang.toLowerCase().replace("_", "-").startsWith(want);
-  if (settings.voiceName) {
-    const chosen = voices.find((x) => x.name === settings.voiceName);
-    if (chosen && prefs.some((p) => match(chosen, p.toLowerCase()))) return chosen;
-  }
   for (const p of prefs) {
     const want = p.toLowerCase();
     // A voice saved on the phone works offline. Online-only voices go silent without internet, so try those last.
@@ -885,8 +880,6 @@ el.settingsBtn.addEventListener("click", () => {
   el.langSelect.value = settings.lang;
   el.voiceSelect.value = settings.voice;
   el.themeSelect.value = settings.theme;
-  el.autoToggle.checked = settings.auto;
-  el.autoStartToggle.checked = settings.autostart;
   el.boxToggle.checked = settings.boxes;
   
   updateLogInfo();
@@ -898,8 +891,6 @@ el.settingsBtn.addEventListener("click", () => {
 el.langSelect.addEventListener("change", () => { settings.lang = el.langSelect.value; store.set("pc_lang", settings.lang); refreshLangBtn(); announce("langSet", "lang-set"); });
 el.voiceSelect.addEventListener("change", () => { settings.voice = el.voiceSelect.value; store.set("pc_voice", settings.voice); applyVoiceMode(); });
 el.themeSelect.addEventListener("change", () => { settings.theme = el.themeSelect.value; store.set("pc_theme", settings.theme); applyTheme(); });
-el.autoStartToggle.addEventListener("change", () => { settings.autostart = el.autoStartToggle.checked; store.set("pc_autostart", settings.autostart); });
-el.autoToggle.addEventListener("change", () => { settings.auto = el.autoToggle.checked; store.set("pc_auto", settings.auto); tracker.reset(); });
 el.boxToggle.addEventListener("change", () => { settings.boxes = el.boxToggle.checked; store.set("pc_boxes", settings.boxes); if (!settings.boxes) drawOverlay(null); });
 el.exportBtn.addEventListener("click", exportCsv);
 el.clearBtn.addEventListener("click", () => { store.set(LOG_KEY, []); updateLogInfo(); });
@@ -970,20 +961,7 @@ function updateVoiceInfo() {
   if (!fil && settings.lang === "fil") bits.push(T("voiceTip"));
   bits.push(T(ttsAvailable ? "naturalReady" : "naturalOff"));
   el.voiceInfo.textContent = bits.join(" ");
-  populateVoiceSelect();
 }
-// Lets the person pick which installed phone voice reads the current language, instead of whichever one
-// the browser happens to default to (often the only English voice on the device, however it sounds).
-function populateVoiceSelect() {
-  const prefs = STRINGS[settings.lang].speechLang;
-  const match = (x, want) => x.lang.toLowerCase().replace("_", "-").startsWith(want);
-  const matches = voices.filter((x) => prefs.some((p) => match(x, p.toLowerCase())));
-  const current = settings.voiceName;
-  el.phoneVoiceSelect.replaceChildren(new Option(T("phoneVoiceAuto"), ""));
-  for (const v of matches) el.phoneVoiceSelect.append(new Option(v.name, v.name));
-  el.phoneVoiceSelect.value = matches.some((v) => v.name === current) ? current : "";
-}
-el.phoneVoiceSelect.addEventListener("change", () => { settings.voiceName = el.phoneVoiceSelect.value; store.set("pc_voice_name", settings.voiceName); });
 el.ttsSelect.addEventListener("change", () => { settings.tts = el.ttsSelect.value; store.set("pc_tts", settings.tts); });
 el.testVoice.addEventListener("click", () => sayAI(T("testSpeech")));
 if (window.speechSynthesis) speechSynthesis.addEventListener("voiceschanged", updateVoiceInfo);

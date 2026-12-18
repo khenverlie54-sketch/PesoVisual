@@ -93,7 +93,6 @@ export const STR = {
     // settings
     settingsTitle: "Settings", voiceLang: "Language", langFil: "Filipino", langEn: "English",
     whoSpeaks: "Who speaks", appVoice: "App voice", readerVoice: "My screen reader (TalkBack or VoiceOver)",
-    phoneVoiceLabel: "Phone voice", phoneVoiceAuto: "Automatic",
     aiVoice: "Voice for AI answers", aiNatural: "Natural voice (needs internet)", aiPhone: "Phone voice",
     testVoice: "Test voice", testSpeech: "This is how I will read answers to you.",
     voiceInfo: "Phone voices found: {n}. Filipino: {fil}. English: {en}.", voiceNone: "none installed",
@@ -202,7 +201,6 @@ export const STR = {
     consentDeclined: "Walang litratong naipadala. Puwede mong subukan ulit anumang oras.",
     settingsTitle: "Mga setting", voiceLang: "Wika", langFil: "Filipino", langEn: "Ingles",
     whoSpeaks: "Sino ang magsasalita", appVoice: "Boses ng app", readerVoice: "Ang screen reader ko (TalkBack o VoiceOver)",
-    phoneVoiceLabel: "Boses ng telepono", phoneVoiceAuto: "Awtomatiko",
     aiVoice: "Boses para sa mga sagot ng AI", aiNatural: "Natural na boses (kailangan ng internet)", aiPhone: "Boses ng telepono",
     testVoice: "Subukan ang boses", testSpeech: "Ganito ko babasahin ang mga sagot sa iyo.",
     voiceInfo: "Mga boses sa telepono: {n}. Filipino: {fil}. Ingles: {en}.", voiceNone: "walang naka-install",
